@@ -247,17 +247,6 @@ export const BACKGROUND_ITEMS: BackgroundItem[] = [
     },
   },
   {
-    period: { ja: '2020年4月 – 2023年3月', en: 'Apr 2020 – Mar 2023' },
-    title: {
-      ja: '富山県立富山東高校',
-      en: 'Toyama Higashi High School',
-    },
-    description: {
-      ja: 'サッカー部（キャプテン）',
-      en: 'Soccer Club (Captain)',
-    },
-  },
-  {
     period: { ja: '2004年6月2日', en: 'Jun 2, 2004' },
     title: {
       ja: '富山県富山市 生まれ',
