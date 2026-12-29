@@ -86,6 +86,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
 
           <div
             id="ascent-env-popover"
+            inert
             role="dialog"
             aria-label="外観と山岳環境の設定"
             data-aria-ja="外観と山岳環境の設定"
@@ -186,6 +187,19 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
                   <BiText ja="夕" en="Dusk" />
                 </button>
               </fieldset>
+              <div class="font-mono-tech mt-3 flex items-center justify-between text-[11px]">
+                <span id="env-time-label"><BiText ja="日本時間" en="LOCAL TIME" /></span>
+                <span class="tabular-nums"><time id="env-clock"></time> JST</span>
+              </div>
+              <input
+                id="env-time"
+                aria-labelledby="env-time-label"
+                type="range"
+                min="0"
+                max="1439"
+                step="1"
+                class="accent-foreground mt-1 block h-6 w-full cursor-pointer"
+              >
             </div>
           </div>
         </div>
@@ -370,6 +384,9 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
   }
 
   .env-popover {
+    max-height: calc(100svh - 84px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     transform-origin: top right;
     opacity: 0;
     pointer-events: none;
@@ -398,11 +415,6 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
     border-radius: 6px;
     background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
     transition: opacity 180ms ease;
-  }
-
-  .env-seg.is-disabled {
-    opacity: 0.42;
-    pointer-events: none;
   }
 
   .env-seg-thumb {
@@ -453,6 +465,13 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
 </style>
 
 <script>
+  import {
+    type Environment,
+    formatClock,
+    parseEnvironment,
+    resolveClock,
+  } from '../lib/alpine/solar';
+
   const stageEl = document.getElementById('ascent-stage');
   const openingEl = document.getElementById('ascent-opening');
   const chapterEl = document.getElementById('ascent-chapter');
@@ -474,18 +493,9 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
   const themeStatusEl = document.getElementById('env-theme-status');
   const seasonStatusEl = document.getElementById('env-season-status');
   const lightStatusEl = document.getElementById('env-light-status');
-  const lightSegEl = document.getElementById('env-light-seg');
-
-  const initParams = new URLSearchParams(window.location.search);
-  const VALID_SEASONS = new Set(['spring', 'summer', 'autumn', 'winter']);
-  const VALID_LIGHTS = new Set(['sunrise', 'day', 'sunset']);
-
-  let selectedSeason = VALID_SEASONS.has(initParams.get('season') || '')
-    ? (initParams.get('season') as string)
-    : 'auto';
-  let selectedLight = VALID_LIGHTS.has(initParams.get('light') || '')
-    ? (initParams.get('light') as string)
-    : 'auto';
+  const slider = document.querySelector<HTMLInputElement>('#env-time');
+  const clock = document.getElementById('env-clock');
+  const selection = parseEnvironment(new URLSearchParams(location.search));
   let resolvedSeason = '';
   let resolvedLighting = '';
 
@@ -499,6 +509,10 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
     sunrise: { ja: '朝', en: 'DAWN' },
     day: { ja: '昼', en: 'DAY' },
     sunset: { ja: '夕', en: 'DUSK' },
+    night: { ja: '夜', en: 'NIGHT' },
+    civil: { ja: '市民薄明', en: 'CIVIL TWILIGHT' },
+    nautical: { ja: '航海薄明', en: 'NAUTICAL TWILIGHT' },
+    astronomical: { ja: '天文薄明', en: 'ASTRO TWILIGHT' },
   };
 
   function currentLang(): 'ja' | 'en' {
@@ -508,7 +522,9 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
   function positionThumb(seg: Element, immediate = false) {
     const active = seg.querySelector<HTMLElement>('.env-seg-btn.is-selected');
     const thumb = seg.querySelector<HTMLElement>('.env-seg-thumb');
-    if (!thumb || !active || active.offsetWidth === 0) return;
+    if (!thumb) return;
+    thumb.hidden = !active;
+    if (!active || active.offsetWidth === 0) return;
     if (immediate) thumb.style.transition = 'none';
     thumb.style.width = `${active.offsetWidth}px`;
     thumb.style.transform = `translateX(${active.offsetLeft}px)`;
@@ -550,39 +566,63 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
 
     if (seasonStatusEl) {
       const resolved = SEASON_NAMES[resolvedSeason]?.[lang];
-      if (selectedSeason === 'auto') {
+      if (selection.season === 'auto') {
         seasonStatusEl.textContent = resolved ? `AUTO · ${resolved}` : 'AUTO';
       } else {
         seasonStatusEl.textContent =
-          SEASON_NAMES[selectedSeason]?.[lang] || selectedSeason.toUpperCase();
+          SEASON_NAMES[selection.season]?.[lang] || selection.season.toUpperCase();
       }
-    }
-
-    if (lightSegEl) {
-      lightSegEl.classList.toggle('is-disabled', isDark);
-      lightSegEl.setAttribute('aria-disabled', String(isDark));
-      lightSegEl.querySelectorAll<HTMLButtonElement>('.env-seg-btn').forEach((btn) => {
-        btn.tabIndex = isDark ? -1 : 0;
-      });
     }
 
     if (lightStatusEl) {
-      if (isDark) {
-        lightStatusEl.textContent = lang === 'ja' ? 'NIGHT · 月光と星空' : 'NIGHT · MOONLIGHT';
-      } else {
-        const resolved = LIGHT_NAMES[resolvedLighting]?.[lang];
-        if (selectedLight === 'auto') {
-          lightStatusEl.textContent = resolved ? `AUTO · ${resolved}` : 'AUTO';
-        } else {
-          lightStatusEl.textContent =
-            LIGHT_NAMES[selectedLight]?.[lang] || selectedLight.toUpperCase();
-        }
-      }
+      const resolved = LIGHT_NAMES[resolvedLighting]?.[lang];
+      const mode =
+        selection.light === 'auto'
+          ? 'AUTO'
+          : selection.light === 'manual'
+            ? lang === 'ja'
+              ? '手動'
+              : 'MANUAL'
+            : LIGHT_NAMES[selection.light][lang];
+      lightStatusEl.textContent =
+        resolved && (selection.light === 'auto' || selection.light === 'manual')
+          ? `${mode} · ${resolved}`
+          : mode;
     }
+    syncClock();
   }
+
+  function syncClock() {
+    if (!slider || !clock) return;
+    const { minutes } = resolveClock(selection);
+    const label = formatClock(minutes);
+    if (clock.textContent === label) return;
+    clock.textContent = label;
+    slider.value = String(Math.floor(minutes));
+    slider.setAttribute('aria-valuetext', `${label} JST`);
+  }
+
+  function applySelection() {
+    window.dispatchEvent(new CustomEvent('alpine-env-set', { detail: { ...selection } }));
+    syncEnvStatus();
+  }
+
+  slider?.addEventListener('input', () => {
+    selection.minutes = slider.valueAsNumber;
+    selection.light = 'manual';
+    setSegmentSelection('light', selection.light);
+    applySelection();
+  });
+
+  // Keep the time control usable even when WebGL is unavailable.
+  window.setInterval(() => {
+    if (selection.light === 'auto' && !document.hidden && !envPopover?.inert) syncClock();
+  }, 1000);
 
   function setPopoverOpen(open: boolean) {
     if (!envPopover || !envTrigger) return;
+    envPopover.inert = !open;
+    if (open) syncClock();
     envPopover.classList.toggle('is-open', open);
     envPopover.setAttribute('aria-hidden', String(!open));
     envTrigger.setAttribute('aria-expanded', String(open));
@@ -621,15 +661,13 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
           const win = window as unknown as { __setTheme?: (p: string) => void };
           if (typeof win.__setTheme === 'function') win.__setTheme(val);
         } else if (segName === 'season') {
-          selectedSeason = val;
+          selection.season = val as Environment['season'];
           setSegmentSelection('season', val);
-          window.dispatchEvent(new CustomEvent('alpine-env-set', { detail: { season: val } }));
-          syncEnvStatus();
+          applySelection();
         } else if (segName === 'light') {
-          selectedLight = val;
+          selection.light = val as Environment['light'];
           setSegmentSelection('light', val);
-          window.dispatchEvent(new CustomEvent('alpine-env-set', { detail: { light: val } }));
-          syncEnvStatus();
+          applySelection();
         }
       });
     });
@@ -641,8 +679,8 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
     syncEnvStatus();
   }
 
-  setSegmentSelection('season', selectedSeason, true);
-  setSegmentSelection('light', selectedLight, true);
+  setSegmentSelection('season', selection.season, true);
+  setSegmentSelection('light', selection.light, true);
   syncThemeSelection(true);
 
   window.addEventListener('theme-pref-change', () => syncThemeSelection(false));
