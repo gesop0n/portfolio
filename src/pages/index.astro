@@ -1,24 +1,38 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import AlpineAscentCanvas from '../components/AlpineAscentCanvas.astro';
+import AscentIntro from '../components/AscentIntro.astro';
 import Header from '../components/Header.astro';
-import Hero from '../components/Hero.astro';
 import About from '../components/About.astro';
-import Skills from '../components/Skills.astro';
-import Experience from '../components/Experience.astro';
-import Footer from '../components/Footer.astro';
+import Writing from '../components/Writing.astro';
 import Projects from '../components/Projects.astro';
-
-const lang = 'ja' as const;
+import Experience from '../components/Experience.astro';
+import Skills from '../components/Skills.astro';
+import Footer from '../components/Footer.astro';
 ---
 
-<Layout lang={lang} title="石黒 康太 - ポートフォリオ">
-  <Header lang={lang} />
-  <main>
-    <Hero lang={lang} />
-    <About lang={lang} />
-    <Skills lang={lang} />
-    <Experience lang={lang} />
-    <Projects lang={lang} />
-  </main>
-  <Footer lang={lang} />
+<Layout
+  titleJa="石黒 康太 — Backend / Infrastructure & AI Engineer"
+  titleEn="Kota Ishikuro — Backend / Infrastructure & AI Engineer"
+  descriptionJa="長野でバックエンド・インフラ・AIを開発している学生エンジニア、石黒康太のポートフォリオです。"
+  descriptionEn="Student software engineer in Nagano working on backend, infrastructure, and AI."
+>
+  <AlpineAscentCanvas />
+  <AscentIntro />
+
+  <!-- 後半: 山頂到達後に切り替わる完全不透明のクリーン本編 -->
+  <div
+    id="portfolio-content"
+    class="border-outline bg-background relative z-20 border-t shadow-[0_-24px_80px_rgba(0,0,0,0.16)]"
+  >
+    <Header />
+    <main>
+      <About />
+      <Writing />
+      <Projects />
+      <Experience />
+      <Skills />
+    </main>
+    <Footer />
+  </div>
 </Layout>

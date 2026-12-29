@@ -8,54 +8,69 @@ export type Lang = keyof typeof languages;
 export const ui = {
   ja: {
     'nav.about': '自己紹介',
-    'nav.skills': 'スキル',
+    'nav.writing': '技術記事',
+    'nav.projects': '制作物',
     'nav.experience': '経験',
-    'hero.description':
-      'システムの根幹を支えるバックエンドやインフラに興味を持つ学生エンジニアです。信頼性が高く、スケーラブルなシステムの構築を目指しています。',
-    'hero.contact': 'コンタクト',
+    'nav.skills': 'スキル',
+    'hero.scroll': 'スクロールして登る',
     'hero.github': 'GitHub',
+    'hero.zenn': 'Zenn',
     'about.title': '自己紹介',
-    'about.description':
-      '「わからないことを自力で形にする」面白さに惹かれ、エンジニアを志しました。スタートアップでのインターンを通じ、バックエンド・インフラ・AIの幅広い領域でプロダクト開発を経験しています。効率化と仕組みづくりへの強い関心を、チームへの貢献として発揮してきました。サッカーでキャプテンを務めた経験もあり、チームの土台を支えることに責任とやりがいを感じています。',
-    'skills.title': 'スキル',
-    'skills.languages': '言語',
-    'skills.frameworks': 'フレームワーク / ライブラリ',
-    'skills.lang_and_frameworks': '言語 & フレームワーク',
-    'skills.other_languages': 'その他の言語',
-    'skills.infra': 'インフラ / クラウド',
-    'skills.level.proficient': '実務経験',
-    'skills.level.interest': '興味・関心',
-    'skills.level.course': '授業',
+    'about.base': '拠点',
+    'about.origin': '出身',
+    'about.age': '年齢',
+    'about.hobby': '趣味',
+    'writing.title': '技術記事',
+    'writing.subtitle': 'Zenn にて、仕組みを実際に動かして確かめる検証・設計記事を公開しています。',
+    'writing.all': 'Zenn ですべて見る',
+    'writing.read': '記事を読む',
+    'projects.title': '制作物',
+    'projects.repo': 'リポジトリ',
+    'projects.in_progress': '開発中',
     'experience.title': '経験',
-    'nav.projects': 'プロジェクト',
-    'projects.title': 'プロジェクト',
-    'projects.empty': '現在準備中です。近日公開予定。',
+    'experience.work_heading': 'スタートアップ 長期インターン（2024年3月 – 現在）',
+    'experience.edu_heading': '学歴・バックグラウンド',
+    'experience.count_suffix': '件のプロジェクト',
+    'skills.title': 'スキル',
+    'skills.lang_and_frameworks': '言語 & フレームワーク',
+    'skills.data': 'データベース & データ基盤',
+    'skills.infra': 'インフラ & ツール',
+    'skills.other_languages': 'その他の言語',
+    'footer.back_to_top': 'トップへ戻る',
     'footer.rights': 'All rights reserved.',
   },
   en: {
     'nav.about': 'About',
-    'nav.skills': 'Skills',
-    'nav.experience': 'Experience',
-    'hero.description':
-      "I'm a student engineer passionate about backend systems and infrastructure — building reliable, scalable systems from the ground up.",
-    'hero.contact': 'Contact',
-    'hero.github': 'GitHub',
-    'about.title': 'About',
-    'about.description':
-      "Drawn to the joy of figuring things out from scratch, I chose software engineering. Through my internship at a startup, I've built experience across backend, infrastructure, and AI. I'm driven by a passion for efficiency and systems thinking, and I find purpose in building the foundations that teams rely on. Having captained a soccer team through high school, I bring a strong sense of responsibility and commitment to every team I'm part of.",
-    'skills.title': 'Skills',
-    'skills.languages': 'Languages',
-    'skills.frameworks': 'Frameworks / Libraries',
-    'skills.lang_and_frameworks': 'Languages & Frameworks',
-    'skills.other_languages': 'Other Languages',
-    'skills.infra': 'Infrastructure / Cloud',
-    'skills.level.proficient': 'Proficient',
-    'skills.level.interest': 'Interest',
-    'skills.level.course': 'Course',
-    'experience.title': 'Experience',
+    'nav.writing': 'Writing',
     'nav.projects': 'Projects',
+    'nav.experience': 'Experience',
+    'nav.skills': 'Skills',
+    'hero.scroll': 'Scroll to ascend',
+    'hero.github': 'GitHub',
+    'hero.zenn': 'Zenn',
+    'about.title': 'About',
+    'about.base': 'Base',
+    'about.origin': 'Origin',
+    'about.age': 'Age',
+    'about.hobby': 'Outdoors',
+    'writing.title': 'Writing',
+    'writing.subtitle':
+      'Technical articles on Zenn exploring security, authorization, and backend architecture through hands-on experiments.',
+    'writing.all': 'All articles on Zenn',
+    'writing.read': 'Read on Zenn',
     'projects.title': 'Projects',
-    'projects.empty': 'Currently in preparation. Coming soon.',
+    'projects.repo': 'Repository',
+    'projects.in_progress': 'In Progress',
+    'experience.title': 'Experience',
+    'experience.work_heading': 'Startup Long-term Internship (Mar 2024 – Present)',
+    'experience.edu_heading': 'Education & Background',
+    'experience.count_suffix': ' projects',
+    'skills.title': 'Skills',
+    'skills.lang_and_frameworks': 'Languages & Frameworks',
+    'skills.data': 'Databases & Data',
+    'skills.infra': 'Infrastructure & Tools',
+    'skills.other_languages': 'Other Languages',
+    'footer.back_to_top': 'Back to base',
     'footer.rights': 'All rights reserved.',
   },
 } as const;
@@ -66,23 +81,4 @@ export function useTranslations(lang: Lang) {
   return function t(key: UIKey): string {
     return ui[lang][key];
   };
-}
-
-export function getLangFromUrl(url: URL): Lang {
-  // base が '/portfolio/' のとき pathname は '/portfolio/ja/...' になるため除去する
-  const base = import.meta.env.BASE_URL.replace(/\/$/, ''); // '/portfolio'
-  const pathname = url.pathname.slice(base.length); // '/ja/...'
-  const [, lang] = pathname.split('/');
-  if (lang in languages) return lang as Lang;
-  return 'ja';
-}
-
-export function getAlternateLang(lang: Lang): Lang {
-  return lang === 'ja' ? 'en' : 'ja';
-}
-
-export function getLocalePath(lang: Lang, path: string = ''): string {
-  // BASE_URL は末尾スラッシュ付きで提供される（例: '/portfolio/'）
-  const base = import.meta.env.BASE_URL.replace(/\/$/, ''); // '/portfolio'
-  return `${base}/${lang}${path}`;
 }

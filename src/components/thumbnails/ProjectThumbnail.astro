@@ -7,13 +7,14 @@ interface Props {
   thumbnail: Thumbnail;
   /** SVG 内の id 衝突を避けるための接頭辞。ページ内で一意にする */
   id?: string;
+  /** 外枠のクラスを上書き可能にする */
+  className?: string;
 }
 
-const { thumbnail, id } = Astro.props;
+const { thumbnail, id, className = 'aspect-[16/10] w-full' } = Astro.props;
 ---
 
-{/* サイズと角丸はカード側のレイアウト都合なのでここで持つ */}
-<div class="relative h-36 w-36 shrink-0 overflow-hidden rounded-xl sm:h-32 sm:w-32 md:h-36 md:w-36">
+<div class={`relative overflow-hidden rounded-sm border border-divider ${className}`}>
   {thumbnail.kind === 'mesh' && <MeshThumbnail mesh={thumbnail} />}
   {thumbnail.kind === 'aurora' && <AuroraThumbnail id={id} palette={thumbnail.palette} />}
 </div>

@@ -1,46 +1,47 @@
 ---
 import '../styles/global.css';
-import type { Lang } from '../i18n/translations';
 
 interface Props {
-  title?: string;
-  description?: string;
-  lang: Lang;
+  titleJa?: string;
+  titleEn?: string;
+  descriptionJa?: string;
+  descriptionEn?: string;
 }
 
 const SITE_URL = 'https://gesop0n.github.io/portfolio';
 
 const {
-  title = 'Kota Ishikuro',
-  description = "I'm a student engineer passionate about backend systems and infrastructure.",
-  lang,
+  titleJa = '石黒 康太 — Backend / Infrastructure & AI Engineer',
+  titleEn = 'Kota Ishikuro — Backend / Infrastructure & AI Engineer',
+  descriptionJa = '長野でバックエンド・インフラ・AIを開発している学生エンジニア、石黒康太のポートフォリオです。',
+  descriptionEn = 'Student software engineer in Nagano working on backend, infrastructure, and AI.',
 } = Astro.props;
 
-const canonicalUrl = `${SITE_URL}/${lang}/`;
-const ogLocale = lang === 'ja' ? 'ja_JP' : 'en_US';
+const canonicalUrl = `${SITE_URL}/`;
 const ogImage = `${SITE_URL}/og-image.png`;
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang="ja" data-lang="ja">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content={description} />
+    <meta name="description" content={descriptionJa} />
 
     <!-- OGP -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={titleJa} />
+    <meta property="og:description" content={descriptionJa} />
     <meta property="og:image" content={ogImage} />
-    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:site_name" content="Kota Ishikuro" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={titleJa} />
+    <meta name="twitter:description" content={descriptionJa} />
     <meta name="twitter:image" content={ogImage} />
 
     <link rel="canonical" href={canonicalUrl} />
@@ -48,37 +49,134 @@ const ogImage = `${SITE_URL}/og-image.png`;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
     <meta name="generator" content={Astro.generator} />
-    <title>{title}</title>
-    <!-- FOUC 防止: レンダリング前にテーマクラスを適用 -->
-    <script is:inline>
+    <title>{titleJa}</title>
+
+    <!-- FOUC 防止: 言語（Cookie / ブラウザ設定）とテーマ（OS 追従）を初回描画前に確定 -->
+    <script is:inline define:vars={{ titleJa, titleEn, descriptionJa, descriptionEn }}>
       (function () {
-        const saved = localStorage.getItem('theme');
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (saved === 'dark' || (!saved && prefersDark)) {
-          document.documentElement.classList.add('dark');
+        const COOKIE_NAME = 'portfolio_lang';
+        const TITLES = { ja: titleJa, en: titleEn };
+        const DESCRIPTIONS = { ja: descriptionJa, en: descriptionEn };
+
+        function readLangCookie() {
+          const match = document.cookie.match(/(?:^|;\s*)portfolio_lang=(ja|en)(?:;|$)/);
+          return match ? match[1] : null;
         }
+
+        function writeLangCookie(lang) {
+          document.cookie = COOKIE_NAME + '=' + lang + '; path=/; max-age=31536000; SameSite=Lax';
+        }
+
+        function detectBrowserLang() {
+          const langs =
+            Array.isArray(navigator.languages) && navigator.languages.length
+              ? navigator.languages
+              : [navigator.language || 'ja'];
+          for (let i = 0; i < langs.length; i++) {
+            const code = String(langs[i] || '').toLowerCase();
+            if (code.startsWith('ja')) return 'ja';
+            if (code.startsWith('en')) return 'en';
+          }
+          return 'en';
+        }
+
+        function applyLang(lang) {
+          const safe = lang === 'en' ? 'en' : 'ja';
+          document.documentElement.lang = safe;
+          document.documentElement.dataset.lang = safe;
+          document.title = TITLES[safe];
+          const descMeta = document.querySelector('meta[name="description"]');
+          if (descMeta) descMeta.setAttribute('content', DESCRIPTIONS[safe]);
+          window.dispatchEvent(new CustomEvent('lang-change', { detail: safe }));
+        }
+
+        applyLang(readLangCookie() || detectBrowserLang());
+
+        window.__setLang = function (lang) {
+          const safe = lang === 'en' ? 'en' : 'ja';
+          writeLangCookie(safe);
+          applyLang(safe);
+        };
+
+        window.__toggleLang = function () {
+          const current = document.documentElement.dataset.lang === 'en' ? 'en' : 'ja';
+          const next = current === 'ja' ? 'en' : 'ja';
+          writeLangCookie(next);
+          applyLang(next);
+        };
+
+        // Theme (System Auto / Light / Dark)
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        function getPref() {
+          const saved = localStorage.getItem('theme-pref');
+          return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system';
+        }
+        function applyTheme() {
+          const pref = getPref();
+          const isDark = pref === 'dark' || (pref === 'system' && media.matches);
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.dataset.themePref = pref;
+        }
+        applyTheme();
+        media.addEventListener('change', applyTheme);
+        window.__setTheme = function (pref) {
+          const safe = pref === 'light' || pref === 'dark' || pref === 'system' ? pref : 'system';
+          localStorage.setItem('theme-pref', safe);
+          applyTheme();
+          window.dispatchEvent(new CustomEvent('theme-pref-change', { detail: safe }));
+        };
+        window.__cycleTheme = function () {
+          const order = ['system', 'light', 'dark'];
+          const current = getPref();
+          const next = order[(order.indexOf(current) + 1) % order.length];
+          window.__setTheme(next);
+        };
       })();
     </script>
   </head>
-  <body class="bg-background text-foreground antialiased select-none">
+  <body class="bg-background text-foreground antialiased">
     <slot />
     <script>
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-visible');
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.08 },
-      );
-      document.querySelectorAll('[data-animate]').forEach((el) => observer.observe(el));
+      // Bind all language toggle buttons and bilingual aria-labels
+      function syncAriaLabels() {
+        const lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'ja';
+        document.querySelectorAll<HTMLElement>('[data-aria-ja][data-aria-en]').forEach((el) => {
+          const label = lang === 'en' ? el.dataset.ariaEn : el.dataset.ariaJa;
+          if (label) el.setAttribute('aria-label', label);
+        });
+      }
+      syncAriaLabels();
+      window.addEventListener('lang-change', syncAriaLabels);
+
+      document.querySelectorAll<HTMLButtonElement>('[data-lang-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const win = window as unknown as { __toggleLang?: () => void };
+          if (typeof win.__toggleLang === 'function') win.__toggleLang();
+        });
+      });
+
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const targets = document.querySelectorAll('[data-animate]');
+      if (reduced) {
+        targets.forEach((el) => el.classList.add('is-visible'));
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.08 },
+        );
+        targets.forEach((el) => observer.observe(el));
+      }
     </script>
   </body>
 </html>

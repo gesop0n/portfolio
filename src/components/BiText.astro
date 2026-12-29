@@ -1,0 +1,26 @@
+---
+import type { UIKey } from '../i18n/translations';
+import { ui } from '../i18n/translations';
+
+interface KeyProps {
+  k: UIKey;
+}
+
+interface TextProps {
+  text: { ja: string; en: string };
+}
+
+interface InlineProps {
+  ja: string;
+  en: string;
+}
+
+type Props = KeyProps | TextProps | InlineProps;
+
+const props = Astro.props;
+
+const jaText = 'k' in props ? ui.ja[props.k] : 'text' in props ? props.text.ja : props.ja;
+const enText = 'k' in props ? ui.en[props.k] : 'text' in props ? props.text.en : props.en;
+---
+
+<span data-locale="ja">{jaText}</span><span data-locale="en">{enText}</span>

@@ -1,0 +1,1187 @@
+---
+const terrainUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/terrain-alps.png`;
+
+const sceneLabelJa = '北アルプスの樹林帯から穂高連峰を縦走し、槍ヶ岳山頂へ登る3D風景';
+const sceneLabelEn =
+  'Interactive 3D ascent of the Northern Alps from a forest trail to the summit of Yarigatake';
+
+// East and south pixel coordinates in the GSI raster. Anchor labels to the
+// measured surface even where the grid rounds off a published summit height.
+const landmarks = [
+  ['OKUHOTAKA', '3,190', 122, 177],
+  ['YARIGATAKE', '3,180', 121, 24],
+  ['KITAHOTAKA', '3,106', 131, 139],
+  ['KARASAWA', '2,310', 153, 160],
+  // On the northern shoulder, between the 2,869 m and 2,846 m samples.
+  ['DAIKIRETTO', '2,860', 126, 103.4],
+  ['MINAMIDAKE', '3,033', 128, 91],
+] as const;
+---
+
+<div
+  id="alpine-stage"
+  data-terrain-url={terrainUrl}
+  class="bg-background pointer-events-none fixed inset-0 z-0 overflow-hidden"
+>
+  <canvas
+    id="alpine-webgl"
+    class="block h-full w-full"
+    role="img"
+    aria-label={sceneLabelJa}
+    data-aria-ja={sceneLabelJa}
+    data-aria-en={sceneLabelEn}></canvas>
+  <div id="alpine-veil" class="absolute inset-0"></div>
+  {
+    landmarks.map(([name, altitude, x, z]) => (
+      <div class="alpine-point font-mono-tech" aria-hidden="true" data-x={x} data-z={z}>
+        <span>
+          {name} <b>{altitude}M</b>
+        </span>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  #alpine-stage {
+    background-image: linear-gradient(
+      165deg,
+      transparent,
+      color-mix(in srgb, currentColor 12%, transparent)
+    );
+  }
+  #alpine-webgl {
+    opacity: 0;
+  }
+  .ready #alpine-webgl {
+    opacity: 1;
+  }
+  #alpine-stage:not(.ready) .alpine-point {
+    visibility: hidden;
+  }
+  #alpine-veil {
+    background: linear-gradient(to bottom, transparent 74%, var(--background));
+    opacity: 0.12;
+  }
+  .alpine-point {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    color: #171717;
+    text-shadow:
+      0 0 4px #fffe,
+      0 0 10px #fffc;
+    font-size: clamp(9px, 0.68vw, 11px);
+    line-height: 1.3;
+    letter-spacing: 0.11em;
+    white-space: nowrap;
+    transition: opacity 220ms ease;
+  }
+  :global(.dark) .alpine-point {
+    color: #f1f1f1;
+    text-shadow:
+      0 0 4px #000,
+      0 0 10px #000c;
+  }
+  .alpine-point::before {
+    content: '+';
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font: 14px/1 monospace;
+    letter-spacing: 0;
+  }
+  .alpine-point::after {
+    content: '';
+    position: absolute;
+    bottom: 8px;
+    height: 16px;
+    border-left: 1px solid currentColor;
+    opacity: 0.55;
+  }
+  .alpine-point span {
+    position: absolute;
+    bottom: 29px;
+    transform: translateX(-50%);
+    font-weight: 600;
+  }
+  .alpine-point b {
+    margin-left: 0.3em;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .alpine-point {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import * as THREE from 'three';
+  const size = 256;
+  const minElevation = 1289.9;
+  const relief = 3179.8 - minElevation;
+  const metresPerUnit = 34;
+  const height = (metres: number) => (metres - minElevation) / metresPerUnit;
+  const cloudBase = 2150;
+  const cloudTop = cloudBase + 70;
+  const seasons = {
+    spring: new THREE.Vector4(1, 0, 0, 0),
+    summer: new THREE.Vector4(0, 1, 0, 0),
+    autumn: new THREE.Vector4(0, 0, 1, 0),
+    winter: new THREE.Vector4(0, 0, 0, 1),
+  };
+  const suns = {
+    sunrise: new THREE.Vector3(0.93, 0.245, -0.36).normalize(),
+    day: new THREE.Vector3(0.42, 0.73, -0.79).normalize(),
+    sunset: new THREE.Vector3(-0.86, 0.185, 0.51).normalize(),
+  };
+  type Environment = {
+    season?: 'auto' | keyof typeof seasons;
+    light?: 'auto' | keyof typeof suns;
+  };
+
+  function resolveSeason(value: string | null): keyof typeof seasons {
+    if (value === 'spring' || value === 'summer' || value === 'autumn' || value === 'winter')
+      return value;
+    const month = new Date().getMonth() + 1;
+    if (month < 4 || month === 12) return 'winter';
+    return month <= 6 ? 'spring' : month <= 9 ? 'summer' : 'autumn';
+  }
+
+  function resolveLight(value: string | null): keyof typeof suns {
+    if (value === 'sunrise' || value === 'day' || value === 'sunset') return value;
+    const hour = new Date().getHours();
+    if (hour >= 4 && hour < 10) return 'sunrise';
+    return hour >= 10 && hour < 16 ? 'day' : 'sunset';
+  }
+
+  const moon = new THREE.Vector3(0.35, 0.36, -0.94).normalize();
+  const { clamp, smoothstep, damp } = THREE.MathUtils;
+
+  function readTerrain(image: HTMLImageElement) {
+    const offscreen = document.createElement('canvas');
+    offscreen.width = offscreen.height = size;
+    const context = offscreen.getContext('2d');
+    if (!context || image.naturalWidth !== size || image.naturalHeight !== size) {
+      throw new Error('Invalid elevation grid');
+    }
+    context.drawImage(image, 0, 0);
+    const rgba = context.getImageData(0, 0, size, size).data;
+    const grid = new Float32Array(size * size);
+    for (let i = 0; i < grid.length; i++) {
+      grid[i] = (((rgba[4 * i] * 256 + rgba[4 * i + 1]) / 65535) * relief) / metresPerUnit;
+    }
+    return grid;
+  }
+
+  // Use the same triangle diagonal as PlaneGeometry for camera clearance and
+  // line-of-sight checks. One terrain unit spans exactly one DEM sample.
+  function surface(grid: Float32Array, x: number, z: number) {
+    const i = Math.floor(x) + size * Math.floor(z);
+    const u = x % 1;
+    const v = z % 1;
+    return u + v <= 1
+      ? grid[i] * (1 - u - v) + grid[i + 1] * u + grid[i + size] * v
+      : grid[i + size + 1] * (u + v - 1) + grid[i + 1] * (1 - v) + grid[i + size] * (1 - u);
+  }
+
+  function buildTerrain(grid: Float32Array) {
+    const last = size - 1;
+    const geometry = new THREE.PlaneGeometry(last, last, last, last);
+    geometry.rotateX(-Math.PI / 2);
+    geometry.translate(last / 2, 0, last / 2);
+    const lighting = new Float32Array(grid.length * 3);
+    // Cache all three ridge shadows on the GPU so retargeting the sun never
+    // requires another terrain scan or a per-frame vertex buffer upload.
+    const twilight = new Float32Array(grid.length * 2);
+    function exposure(x: number, z: number, direction: THREE.Vector3) {
+      let horizon = -1;
+      const ground = grid[x + z * size];
+      for (let d = 1.5; d < 118; d += 1 + d * 0.055) {
+        const sx = x + direction.x * d;
+        const sz = z + direction.z * d;
+        if (sx < 0 || sx >= last || sz < 0 || sz >= last) break;
+        horizon = Math.max(horizon, (surface(grid, sx, sz) - ground) / d);
+        if (horizon >= direction.y + 0.09) return 0;
+      }
+      return 1 - smoothstep(horizon, direction.y - 0.09, direction.y + 0.09);
+    }
+    for (let i = 0; i < grid.length; i++) {
+      const x = i % size;
+      const z = Math.floor(i / size);
+      geometry.attributes.position.setY(i, grid[i]);
+      lighting[3 * i] = exposure(x, z, suns.day);
+      twilight[2 * i] = exposure(x, z, suns.sunrise);
+      twilight[2 * i + 1] = exposure(x, z, suns.sunset);
+      lighting[3 * i + 2] = exposure(x, z, moon);
+      let basin = 0;
+      for (const r of [2, 6]) {
+        if (x < r || z < r || x > last - r || z > last - r) continue;
+        const neighbours = grid[i - r] + grid[i + r] + grid[i - size * r] + grid[i + size * r];
+        basin += (neighbours * 0.25 - grid[i]) / r;
+      }
+      lighting[3 * i + 1] = clamp(0.92 - basin * 0.68, 0.45, 1.06);
+    }
+    geometry.setAttribute('aLight', new THREE.BufferAttribute(lighting, 3));
+    geometry.setAttribute('aTwilight', new THREE.BufferAttribute(twilight, 2));
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  // Filtered, tileable scalar noise. Mipmaps attenuate subpixel grain on
+  // distant faces and keep the drifting cloud layers stable in motion.
+  function noiseTexture() {
+    const data = new Uint8Array(size * size);
+    let seed = 9271;
+    for (let i = 0; i < data.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      data[i] = seed >>> 24;
+    }
+    const noise = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+    noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+    noise.magFilter = THREE.LinearFilter;
+    noise.minFilter = THREE.LinearMipmapLinearFilter;
+    noise.generateMipmaps = true;
+    noise.needsUpdate = true;
+    return noise;
+  }
+
+  const atmosphere = /* glsl */ `
+    uniform sampler2D uNoise;
+    uniform vec3 uSun;
+    uniform float uNight, uMist, uTime, uCloud, uDawn, uDusk;
+    uniform vec4 uSeason; // spring, summer, autumn, winter
+    varying vec3 vWorld;
+
+    float grain(vec2 p) {
+      return texture2D(uNoise, (p + 0.5) / 256.0).r;
+    }
+    float fbm(vec2 p) {
+      mat2 turn = mat2(1.63, 1.21, -1.21, 1.63);
+      float n = 0.0;
+      float a = 0.5333;
+      for (int i = 0; i < 4; i++) {
+        n += grain(p) * a;
+        p = turn * p + 7.83;
+        a *= 0.5;
+      }
+      return n;
+    }
+    // One slowly advected weather field drives both cloud relief and the
+    // broad patches of moving shade on the valley floor.
+    vec2 cloudUV(vec2 p, float layer) {
+      vec2 wind = vec2(0.65, 0.21) * (1.0 + 0.034 * layer);
+      return (p - wind * uTime) * 0.086 + vec2(0.09, -0.05) * layer;
+    }
+    vec3 horizon() {
+      vec3 sky = mix(vec3(0.73, 0.837, 0.935), vec3(1.0, 0.708, 0.52), uDawn);
+      return mix(mix(sky, vec3(0.988, 0.455, 0.335), uDusk), vec3(0.018, 0.034, 0.065), uNight);
+    }
+    vec3 sunlight() {
+      vec3 beam = mix(vec3(1.04, 1.01, 0.966), vec3(1.38, 0.838, 0.528), uDawn);
+      return mix(mix(beam, vec3(1.47, 0.584, 0.32), uDusk), vec3(0.215, 0.302, 0.445), uNight);
+    }
+    vec3 skylight() {
+      return mix(mix(vec3(0.208, 0.325, 0.525), vec3(0.185, 0.184, 0.34), uDusk),
+        vec3(0.023, 0.042, 0.077), uNight);
+    }
+    // Sample two depths along each view ray, projecting both back onto
+    // the same canopy that dapples the path. Mist settles near the ground.
+    vec3 forestAir(vec3 color, float dist) {
+      float woods = 1.0 - smoothstep(15.8, 18.4, cameraPosition.y);
+      if (woods <= 0.0) return color;
+      vec3 ray = (vWorld - cameraPosition) / max(dist, 0.001);
+      vec2 origin = cameraPosition.xz - cameraPosition.y * uSun.xz / uSun.y;
+      vec2 slope = ray.xz - ray.y * uSun.xz / uSun.y;
+      vec2 uv = origin * 10.7 + vec2(0.036, 0.009) * uTime;
+      float shafts = grain(uv + slope * min(0.23, 0.43 * dist))
+                   + grain(uv + slope * min(0.61, 0.86 * dist));
+      float haze = (1.0 - exp(-0.46 * dist)) * exp(-max(0.0, ray.y) * 4.0);
+      float light = smoothstep(0.89, 1.74, shafts) * (0.046 + 0.095 * uDawn);
+      vec3 mist = horizon() * (0.044 + 0.072 * uDawn) + sunlight() * light;
+      return color + mist * haze * woods;
+    }
+  `;
+
+  const vertex = /* glsl */ `
+    varying vec3 vWorld;
+    void main() {
+      vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+      gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+    }
+  `;
+
+  const skyFragment = /* glsl */ `
+    ${atmosphere}
+    void main() {
+      vec3 dir = normalize(vWorld - cameraPosition);
+      float h = max(dir.y, 0.0);
+      vec3 zenith = mix(vec3(0.045, 0.209, 0.481), vec3(0.103, 0.13, 0.31), uDusk);
+      zenith = mix(zenith, vec3(0.001, 0.003, 0.011), uNight);
+      float air = smoothstep(uCloud - 12.0, uCloud + 27.0, cameraPosition.y);
+      vec3 col = mix(horizon(), zenith, (1.0 - exp(-h * 4.1)) * (0.88 + 0.12 * air));
+      float sunDot = clamp(dot(dir, uSun), 0.0, 1.0);
+      col += sunlight() * (0.28 * pow(sunDot, 18.0) + 0.5 * pow(sunDot, 320.0));
+      col += vec3(1.0, 0.99, 0.96) * smoothstep(0.99991, 0.99996, sunDot);
+      // Stereographic sky coordinates keep stars fixed under camera pans.
+      vec2 sky = dir.xz / (1.0 + h);
+      vec2 cell = sky * 195.0;
+      float seed = texture2D(uNoise, (floor(cell) + 0.5) / 256.0, -12.0).r;
+      float radius = length(fract(cell) - 0.5);
+      float star = (1.0 - smoothstep(0.015, 0.17, radius)) * smoothstep(0.972, 1.0, seed);
+      col += vec3(0.8, 0.91, 1.0) * star * smoothstep(0.04, 0.35, h) * uNight;
+      vec2 cirrus = vec2((sky.x - sky.y) * 9.0 + uTime * 0.012, h * 47.0 + sky.y * 4.0);
+      float streak = smoothstep(0.46, 0.78, fbm(cirrus + 1.7 * grain(sky * 7.0)));
+      float fairWeather = smoothstep(0.565, 0.75, fbm(dir.xz / (h + 0.17) * 4.1 + streak * 0.29 + uTime * 0.004));
+      vec3 highCloud = mix(vec3(0.99), horizon(), 0.75 * (uDusk + uDawn));
+      col = mix(col, highCloud, (streak * 0.21 + fairWeather * 0.51)
+        * smoothstep(0.0, 0.25, h) * (1.0 - uNight));
+      gl_FragColor = vec4(mix(col, horizon(), uMist * 0.6), 1.0);
+      #include <colorspace_fragment>
+    }
+  `;
+
+  const rockVertex = /* glsl */ `
+    attribute vec3 aLight;
+    attribute vec2 aTwilight;
+    uniform float uDawn, uDusk;
+    varying vec3 vWorld, vNormal;
+    varying vec3 vLight;
+    void main() {
+      vWorld = position;
+      vNormal = normal;
+      vLight = aLight;
+      vLight.x += dot(aTwilight - aLight.xx, vec2(uDawn, uDusk));
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+
+  const rockFragment = /* glsl */ `
+    ${atmosphere}
+    varying vec3 vNormal;
+    varying vec3 vLight;
+    uniform sampler2D uRoots;
+    float trail(float x) {
+      float d = 192.0 - x;
+      return 124.10 + d * 0.103 + 0.022 * sin(3.0*d) + 0.011 * sin(6.0*d);
+    }
+    void main() {
+      vec3 N = normalize(vNormal);
+      vec3 V = normalize(cameraPosition - vWorld);
+      float dist = distance(cameraPosition, vWorld);
+      float elevation = vWorld.y * ${metresPerUnit.toFixed(1)} + ${minElevation};
+      vec2 p = vWorld.xz;
+      vec2 face = p + vec2(-0.13, 0.17) * vWorld.y;
+      vec2 cuts = vec2(p.x + p.y * 0.72, vWorld.y - p.y * 0.1);
+      float drift = fbm(p * 0.62);
+      float rockMass = fbm(cuts * vec2(1.38, 0.78) + drift);
+      float chips = fbm(face * 4.7 + drift + rockMass);
+      float grit = fbm((p - 0.34 * vWorld.y) * 28.0);
+      float facets = abs(chips - 0.5) + 0.35 * abs(grit - 0.5);
+      float seam = abs(fbm(cuts * vec2(3.8, 1.3) + 0.45 * chips + drift) - 0.49);
+      float crack = (1.0 - smoothstep(0.008, 0.049, seam)) * smoothstep(0.32, 0.61, drift);
+      float bed = vWorld.y + dot(p, vec2(0.19, -0.13)) + 0.66 * drift + 0.58 * rockMass;
+      float strata = grain(vec2(bed * 6.5 + chips, face.y * 0.91));
+      // Wind-carved snow ribs run obliquely across the fall line.
+      vec2 wind = mat2(0.8, 0.6, -0.6, 0.8) * p;
+      float ribs = fbm(wind * vec2(1.65, 12.5) + 2.5 * drift + 0.28 * chips);
+      float timber = elevation + 210.0 * (drift - 0.5) + 105.0 * (chips - 0.5);
+      float slope = smoothstep(0.39, 0.78, N.y + (chips - 0.5) * 0.28);
+      float forest = (1.0 - smoothstep(2040.0, 2220.0, timber)) * slope;
+      float pine = (1.0 - smoothstep(2390.0, 2810.0, timber)) * slope;
+      float retention = N.y + (drift - 0.5) * 0.44 + (chips - 0.5) * 0.32 + (rockMass - 0.5) * 0.26
+        + (ribs - 0.5) * 0.1 - 0.065 * N.x + (elevation - 2400.0) * 0.000078;
+      float winter = smoothstep(0.61, 0.766, retention) * (1.0 - forest * 0.46);
+      float spring = smoothstep(0.76, 0.96, retention) * smoothstep(2030.0, 2510.0, timber);
+      float snowfield = (1.0 - smoothstep(0.64, 0.86, vLight.y)) * smoothstep(0.83, 1.02, retention);
+      float summer = snowfield * smoothstep(2290.0, 2580.0, timber);
+      float autumn = smoothstep(2940.0, 3190.0, timber) * smoothstep(0.77, 1.05, retention);
+      float snow = dot(uSeason, vec4(spring, summer, autumn, winter));
+      // Surface gradient bump mapping from screen-space derivatives.
+      float granite = 0.112 * facets + 0.016 * strata - 0.021 * crack + 0.008 * grit + 0.19 * rockMass;
+      vec2 relief = vec2(granite + forest * 0.012 * grit, 0.023 * ribs + 0.006 * grit + 0.032 * drift);
+      vec3 tx = dFdx(vWorld), ty = dFdy(vWorld);
+      vec3 a = cross(ty, N), b = cross(N, tx);
+      float det = dot(tx, a);
+      vec2 material = vec2(1.0 - snow, snow);
+      vec3 grad = dot(dFdx(relief), material) * a + dot(dFdy(relief), material) * b;
+      vec3 bumped = normalize(N - sign(det) * grad / max(abs(det), 0.00000001));
+      N = normalize(mix(N, bumped, mix(0.61, 0.86, snow) * smoothstep(0.6, 5.5, dist)));
+
+      vec3 stone = mix(vec3(0.039, 0.046, 0.054), vec3(0.40, 0.375, 0.345),
+        clamp(chips * 0.78 + strata * 0.26 + rockMass * 0.72 - 0.45, 0.0, 1.0));
+      stone *= (0.67 + 0.7 * grit) * (1.0 - 0.72 * crack);
+      vec3 fir = mix(vec3(0.035, 0.089, 0.049), vec3(0.13, 0.245, 0.076), uSeason.x);
+      vec3 scrub = mix(vec3(0.045, 0.108, 0.029), vec3(0.132, 0.232, 0.055), drift);
+      vec3 leaves = mix(vec3(0.395, 0.025, 0.012), vec3(0.71, 0.36, 0.044),
+        smoothstep(0.37, 0.6, 0.62 * rockMass + 0.38 * chips));
+      vec3 trees = mix(scrub, fir, forest);
+      trees = mix(trees, leaves, uSeason.z * smoothstep(0.29, 0.57, drift + 0.15 * (grit - 0.5))
+        * (0.5 + 0.5 * smoothstep(1980.0, 2250.0, elevation)));
+      trees *= 0.12 + grit * 1.08 + chips * 0.68;
+      float vegetation = mix(pine, forest, uSeason.w);
+      vec3 ice = vec3(0.94, 0.975, 1.0) * (0.893 + 0.17 * ribs + 0.042 * grit);
+      vec3 albedo = mix(mix(stone, trees, vegetation), ice, snow);
+      float canopy = 1.0;
+      if (dist < 12.0 && p.x > 184.0 && p.x < 195.0) {
+        float d = abs(p.y - trail(p.x));
+        float woods = 1.0 - smoothstep(3.1, 4.5, abs(p.x - 190.0));
+        float path = (1.0 - smoothstep(0.025, 0.042, d + (grit - 0.5) * 0.018)) * woods;
+        float soil = fbm(p * 345.0);
+        float moss = fbm(p * 23.0 + 0.55 * soil);
+        float needles = grain(p * 1050.0);
+        vec3 litter = mix(vec3(0.125, 0.072, 0.039), vec3(0.073, 0.159, 0.035), smoothstep(0.33, 0.59, moss));
+        litter = mix(litter, vec3(0.416, 0.128, 0.021), uSeason.z * smoothstep(0.4, 0.77, soil));
+        albedo = mix(albedo, litter * (0.3 + 1.2 * soil + 0.37 * needles), woods * (1.0 - uSeason.w));
+        vec3 ground = mix(vec3(0.225, 0.139, 0.077), vec3(0.71, 0.79, 0.83), uSeason.w);
+        albedo = mix(albedo, ground * (0.13 + 1.18 * soil + 0.41 * needles), path);
+        vec2 shadeUV = (p - vWorld.y * uSun.xz / uSun.y) * 10.7;
+        float gaps = fbm(shadeUV + 0.22 * moss + vec2(0.036, 0.009) * uTime);
+        float shade = woods * (1.0 - smoothstep(0.4, 1.4, d));
+        canopy = mix(1.0, smoothstep(0.34, 0.66, gaps), shade);
+        float roots = texture2D(uRoots, (p - vec2(186.0,122.5)) / vec2(8.0,4.0)).r;
+        albedo *= mix(1.0, (0.72 + 0.58 * canopy) * (1.0 - 0.88 * roots), shade);
+      }
+
+      float exposure = mix(vLight.x, vLight.z, uNight);
+      float underCloud = max(0.0, uCloud - vWorld.y);
+      vec2 shadowRay = p + uSun.xz * underCloud / uSun.y;
+      float cloudShade = smoothstep(0.34, 0.71, grain(cloudUV(shadowRay, 0.0)));
+      exposure *= 1.0 - 0.36 * cloudShade * smoothstep(0.0, 5.0, underCloud);
+      float direct = max(dot(N, uSun), 0.0) * exposure * canopy;
+      direct += (1.0 - smoothstep(0.0, 2.5, dist)) * 0.26 * canopy;
+      vec3 bounce = skylight() * (0.66 + 0.34 * canopy);
+      bounce *= vLight.y * (0.57 + 0.42 * N.y);
+      float rim = pow(1.0 - max(0.0, dot(N,V)), 4.0) * (0.025 + 0.105 * direct);
+      float sparkle = pow(max(0.0, dot(N, normalize(V + uSun))), 64.0) * snow * exposure;
+      vec3 lit = albedo * (bounce + sunlight() * direct * 1.17);
+      lit += sunlight() * (rim + 0.23 * sparkle);
+      // Soft white shoulder retains texture on sun-facing snow.
+      vec3 hot = max(lit - 0.72, 0.0);
+      lit = min(lit, vec3(0.72)) + 0.28 * hot / (hot + 0.28);
+
+      float valley = 1.0 - smoothstep(uCloud - 14.0, uCloud + 3.0, vWorld.y);
+      // Blue skylight separates distant ridges. Near the sun, haze picks
+      // up a slight forward glow without raising the black level nearby.
+      float towardSun = pow(max(dot(-V,uSun),0.0), 6.0);
+      float opticalDepth = dist * (0.0021 + 0.013 * valley + 0.008 * uMist + 0.0014 * towardSun);
+      float fog = 1.0 - exp(-opticalDepth);
+      vec3 haze = mix(skylight(), horizon(), 0.64 + 0.36 * towardSun);
+      float edge = max(abs(p.x - 127.5), abs(p.y - 127.5));
+      vec3 color = forestAir(mix(lit, haze, fog), dist);
+      gl_FragColor = vec4(mix(color, horizon(), smoothstep(109.0, 126.0, edge)), 1.0);
+      #include <colorspace_fragment>
+    }
+  `;
+
+  const cloudFragment = /* glsl */ `
+    ${atmosphere}
+    uniform sampler2D uTerrain;
+    void main() {
+      float layer = vWorld.y - uCloud;
+      float dist = distance(vWorld, cameraPosition);
+      vec2 p = cloudUV(vWorld.xz, layer);
+      float billows = fbm(p);
+      float plume = fbm(3.35 * p + 1.7 * billows + uTime * 0.019 + layer);
+      float density = smoothstep(0.27, 0.74, billows * 0.68 + plume * 0.32);
+      float above = smoothstep(-8.0, 5.0, cameraPosition.y - uCloud);
+      float alpha = mix(0.075, 0.94, above) * (0.43 + 0.57 * density);
+      float land = texture2D(uTerrain, (vWorld.xz + 0.5) / 256.0).r * ${(relief / metresPerUnit).toFixed(5)};
+      alpha *= smoothstep(0.0, 2.8, vWorld.y - land);
+      alpha *= smoothstep(1.0, 10.0, dist) * (1.0 - smoothstep(95.0, 175.0, dist));
+      float light = smoothstep(0.33, 0.79, 0.66 * billows + 0.34 * plume + 0.074 * layer);
+      vec3 shade = mix(vec3(0.25, 0.385, 0.59), vec3(0.009, 0.018, 0.04), uNight);
+      vec3 crest = mix(vec3(1.0, 0.985, 0.96), vec3(0.085, 0.128, 0.19), uNight);
+      shade = mix(shade, vec3(0.303, 0.225, 0.369), uDusk);
+      crest = mix(crest, vec3(1.0, 0.747, 0.568), uDawn);
+      crest = mix(crest, vec3(1.0, 0.541, 0.376), uDusk);
+      // A second sample towards the light picks out sun-facing billows.
+      // Layers drift at slightly different speeds and self-shadow at dusk.
+      float upwind = fbm(p + uSun.xz * (0.32 + 0.18 * uDusk));
+      float facing = clamp((billows - upwind) * 2.25, -0.5, 0.5);
+      vec3 col = mix(shade, crest, clamp(light + facing * 0.71, 0.0, 1.0));
+      vec3 viewRay = (vWorld - cameraPosition) / max(dist, 0.001);
+      float silver = pow(max(0.0, dot(viewRay, uSun)), 8.0);
+      col += sunlight() * silver * (0.035 + 0.12 * max(0.0, facing));
+      alpha = min(0.98, alpha * (1.0 + 0.22 * (1.0 - abs(viewRay.y))));
+      gl_FragColor = vec4(mix(col, horizon(), smoothstep(56.0, 168.0, dist)), alpha);
+      #include <colorspace_fragment>
+    }
+  `;
+
+  // Use the same trail centreline for the footpath, clear corridor and eye.
+  function trail(x: number) {
+    const d = 192 - x;
+    return 124.1 + d * 0.103 + 0.022 * Math.sin(d * 3) + 0.011 * Math.sin(d * 6);
+  }
+
+  // One reusable alpha mask for all the boughs. Smaller twigs fork off the
+  // central stem, with a mip chain for filtering the distant silhouettes.
+  function branchTexture(random: () => number) {
+    const pixels = new Uint8Array(size * size);
+    function stroke(x: number, y: number, dx: number, dy: number, width: number) {
+      const steps = Math.ceil(Math.hypot(dx, dy));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / Math.max(1, steps);
+        const cx = Math.round(x + t * dx);
+        const cy = Math.round(y + t * dy);
+        const r = Math.round(width * (1 - 0.64 * t));
+        for (let u = cx - r; u <= cx + r; u++) {
+          for (let v = cy - r; v <= cy + r; v++) {
+            if (u >= 0 && u < size && v >= 0 && v < size) pixels[v * size + u] = 255;
+          }
+        }
+      }
+    }
+    stroke(0, 128, 255, 0, 6);
+    for (let x = 2; x < 251; x += 5) {
+      for (const side of [-1, 1]) {
+        const length = (65 + random() * 43) * (1 - x / 255);
+        const dx = length * (0.38 + random() * 0.57);
+        stroke(x, 128, dx, side * length, 3);
+        for (let k = 0; k < 14; k++) {
+          const t = k / 14;
+          const needle = (0.4 + random()) * (1 - t) * 17;
+          stroke(
+            x + dx * t,
+            128 + side * length * t,
+            needle * (k % 2 ? 1 : -0.45),
+            side * needle,
+            1.5,
+          );
+        }
+      }
+    }
+    const texture = new THREE.DataTexture(pixels, size, size, THREE.RedFormat);
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  function buildForest(grid: Float32Array, uniforms: Record<string, THREE.IUniform>) {
+    // Repeatable placement across visits, seasons and theme changes.
+    let seed = 4149;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const trunk = new THREE.CylinderGeometry(0.002, 0.016, 1.08, 9, 1, true).translate(0, 0.46, 0);
+    const vertices = Array.from(trunk.attributes.position.array);
+    const uv = Array.from(trunk.attributes.uv.array, (v) => -1 - v);
+    const indices = Array.from(trunk.index!.array);
+    // Drooping sprays meet along a raised spine, arranged in uneven whorls.
+    for (let level = 0; level < 16; level++) {
+      const h = 0.18 + 0.052 * level;
+      const arms = 6 + Math.floor(random() * 4);
+      for (let j = 0; j < arms; j++) {
+        const angle = level * 2.4 + ((j + random() * 0.36) / arms) * 2 * Math.PI;
+        const radius = (1.04 - h) ** 0.68 * (0.113 + random() * 0.079);
+        const base = vertices.length / 3;
+        const c = Math.cos(angle),
+          s = Math.sin(angle);
+        const root = h + 0.032 * random();
+        const droop = 0.38 + 0.32 * random();
+        for (const t of [0, 0.57, 1]) {
+          for (const side of [-1, 0, 1]) {
+            const along = radius * t;
+            const across = radius * side * 0.46;
+            vertices.push(
+              c * along - s * across,
+              root - droop * along - Math.abs(across) * 0.91 + t * t * 0.022,
+              s * along + c * across,
+            );
+            uv.push(t, 0.5 + side * 0.5);
+          }
+        }
+        for (const offset of [0, 1, 3, 4]) {
+          const a = base + offset;
+          indices.push(a, a + 1, a + 3, a + 1, a + 4, a + 3);
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setIndex(indices);
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.computeVertexNormals();
+    const material = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: { ...uniforms, uSpray: { value: branchTexture(random) } },
+      vertexShader: /* glsl */ `
+        varying vec3 vWorld, vNeedles, vNormal;
+        varying vec2 vUv;
+        varying float vHeight;
+        void main() {
+          vUv = uv;
+          vHeight = position.y;
+          vWorld = (instanceMatrix * vec4(position, 1.0)).xyz;
+          vNormal = normalize(mat3(instanceMatrix) * normal);
+          vNeedles = instanceColor;
+          gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        ${atmosphere}
+        uniform sampler2D uSpray;
+        varying vec3 vNeedles, vNormal;
+        varying vec2 vUv;
+        varying float vHeight;
+        void main() {
+          float spray = texture2D(uSpray, vUv).r;
+          float fleck = grain(vWorld.xz * 750.0 + vWorld.y * 441.0);
+          vec3 N = normalize(vNormal);
+          vec3 albedo;
+          if (vUv.x < 0.0) {
+            float bark = fbm(vUv * vec2(96.0, 26.0));
+            albedo = vec3(0.133, 0.078, 0.046) * (bark * 1.48 + 0.54 * fleck);
+          } else {
+            if (spray < 0.39) discard;
+            if (N.y < 0.0) N *= -1.0;
+            vec3 tip = mix(vec3(0.20, 0.335, 0.084), vec3(0.42, 0.54, 0.125), uSeason.x);
+            albedo = mix(vNeedles, tip, 0.53 * vUv.x * fleck);
+            albedo *= (0.53 + vHeight * 0.55 + fleck * 0.4);
+            float powder = smoothstep(0.31, 0.64, spray * (1.0 - abs(vUv.y - 0.5)) - 0.36 * fleck);
+            albedo = mix(albedo, vec3(0.79, 0.872, 0.94), powder * uSeason.w);
+          }
+          float key = max(dot(N,uSun),0.0) * (0.14 + 0.86 * vHeight);
+          vec3 lit = albedo * (skylight() * 0.91 + sunlight() * key);
+          float dist = distance(vWorld, cameraPosition);
+          vec3 color = mix(lit, horizon(), 1.0 - exp(-0.056 * dist));
+          gl_FragColor = vec4(forestAir(color, dist), 1.0);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+    const rows = 43,
+      columns = 16;
+    const forest = new THREE.InstancedMesh(geometry, material, rows * columns);
+    const tree = new THREE.Object3D();
+    // Bake soft contact shadows around the trunk bases into the trail area.
+    const shadow = new Uint8Array(size * size);
+    let count = 0;
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const x = 193 - (row + 0.74 * random()) * 0.16;
+        const side = column % 2 ? 1 : -1;
+        const sapling = column < 2;
+        const distance = sapling
+          ? 0.062 + random() * 0.105
+          : 0.138 + (Math.floor(column / 2) - 1 + 0.86 * random()) * 0.144;
+        const z = trail(x) + side * distance;
+        const y = surface(grid, x, z);
+        if (y >= height(2200)) continue;
+        const scale = (sapling ? 0.5 + random() * 2.3 : 8 + random() * 14) / metresPerUnit;
+        const width = Math.min(scale * (0.73 + random() * 0.34), 0.48) * (sapling ? 1.8 : 1);
+        tree.position.set(x, y, z);
+        tree.rotation.set(
+          (random() - 0.5) * 0.085,
+          random() * Math.PI * 2,
+          (random() - 0.5) * 0.09,
+        );
+        tree.scale.set(width, scale, width);
+        tree.updateMatrix();
+        forest.setMatrixAt(count, tree.matrix);
+        const u = Math.floor(((x - 186) * size) / 8);
+        const v = Math.floor(((z - 122.5) * size) / 4);
+        for (let dx = -3; dx <= 3; dx++) {
+          for (let dz = -6; dz <= 6; dz++) {
+            const index = (v + dz) * size + u + dx;
+            const strength = Math.exp(-(dx * dx + dz * dz * 0.25) / (sapling ? 0.64 : 2.8));
+            shadow[index] = Math.max(shadow[index], 255 * strength);
+          }
+        }
+        forest.setColorAt(
+          count,
+          new THREE.Color(
+            0.031 + random() * 0.038,
+            0.085 + random() * 0.085,
+            0.044 + random() * 0.03,
+          ),
+        );
+        count++;
+      }
+    }
+    const roots = new THREE.DataTexture(shadow, size, size, THREE.RedFormat);
+    roots.magFilter = roots.minFilter = THREE.LinearFilter;
+    roots.needsUpdate = true;
+    uniforms.uRoots = { value: roots };
+    forest.count = count;
+    return forest;
+  }
+
+  // Every five percent of the climb: DEM column, row, eye elevation in
+  // metres, yaw west of north and pitch. Turn back south at the spear tip.
+  const shots = [
+    [192, trail(192), 1795, 97, 16],
+    [190, trail(190), 1803, 96, 16],
+    [188, trail(188), 1816, 99, 17],
+    [184, 125, 1900, 105, 20],
+    [175, 134, 2070, 118, 19],
+    [171, 147, 2220, 119, 17],
+    [161, 157, 2360, 117, 18],
+    [149, 163, 2550, 118, 21],
+    [134, 170, 2860, 119, 24],
+    [128, 171, 3130, 107, -4],
+    [127, 153, 3070, 0, -5],
+    [132, 143, 3120, -3, -9],
+    [128, 127, 3020, 5, -6],
+    [116, 114, 2990, 31, -14],
+    [117, 100, 3070, -15, -10],
+    [124, 89, 3110, 5, -10],
+    [115, 67, 3130, 10, -9],
+    [114, 48, 3150, -16, -9],
+    [124, 36, 3130, 14, -6],
+    [128, 26, 3145, 79, 2],
+    [121, 24, 3180, 154, -9],
+  ];
+  const route = new THREE.CatmullRomCurve3(
+    shots.map(([x, z, m]) => new THREE.Vector3(x, height(m), z)),
+  );
+  const angles = new THREE.CatmullRomCurve3(
+    shots.map(([, , , yaw, pitch]) => new THREE.Vector3(yaw, pitch, 0)),
+    false,
+    'catmullrom',
+    0.36,
+  );
+
+  function placeCamera(grid: Float32Array, progress: number, eye: THREE.Vector3) {
+    route.getPoint(progress, eye);
+    const climb = smoothstep(progress, 0.1, 0.15);
+    eye.z = THREE.MathUtils.lerp(trail(eye.x), eye.z, smoothstep(progress, 0.13, 0.15));
+    // Round the north side of the spear and turn back towards Hotaka.
+    if (progress > 0.95) {
+      const u = clamp((progress - 0.95) / 0.05, 0, 1);
+      eye.z -= 14 * u * u * (1 - u);
+      eye.y = height(3145 + 35 * (1 - (1 - u) ** 3));
+    }
+    const ground = surface(grid, eye.x, eye.z);
+    // The final raster cell is ~3,171 m. Ease down to the 3,180 m view
+    // instead of carrying the full traverse clearance over the summit.
+    const clearance =
+      (THREE.MathUtils.lerp(1.68, 18, climb) - 13 * smoothstep(progress, 0.966, 0.997)) /
+      metresPerUnit;
+    eye.y = ground + clearance + climb * Math.max(0, eye.y - ground - clearance);
+  }
+
+  function zoneAt(t: number) {
+    if (t < 0.18) return 'FOREST TRAIL';
+    if (t < 0.28) return 'TIMBERLINE';
+    if (t < 0.38) return 'KARASAWA';
+    if (t < 0.6) return 'HOTAKA RIDGE';
+    if (t < 0.69) return 'DAIKIRETTO';
+    if (t < 0.8) return 'MINAMIDAKE';
+    if (t < 0.996) return 'YARIGATAKE';
+    return 'YARIGATAKE SUMMIT';
+  }
+
+  function createMarkers(stage: HTMLElement, grid: Float32Array) {
+    const markers = Array.from(stage.querySelectorAll<HTMLElement>('.alpine-point'), (el) => {
+      const x = Number(el.dataset.x);
+      const z = Number(el.dataset.z);
+      return { el, position: new THREE.Vector3(x, surface(grid, x, z), z) };
+    });
+    const projected = new THREE.Vector3();
+    const sample = new THREE.Vector3();
+    const occupied: THREE.Vector2[] = markers.map(() => new THREE.Vector2());
+
+    return (camera: THREE.PerspectiveCamera) => {
+      let count = 0;
+      for (const { el, position } of markers) {
+        projected.copy(position).project(camera);
+        const distance = position.distanceTo(camera.position);
+        const x = ((1 + projected.x) * innerWidth) / 2;
+        const y = ((1 - projected.y) * innerHeight) / 2;
+        const margin = Math.min(x - 76, innerWidth - x - 76, y - 48, innerHeight - y - 15);
+        let opacity = smoothstep(margin, 0, 42) * (1 - smoothstep(distance, 82, 122));
+        if (Math.abs(projected.z) > 1 || !Number.isFinite(margin)) opacity = 0;
+        // Hide a distant summit when a nearer ridge crosses the sightline.
+        for (let d = 1; opacity > 0 && d < distance - 1; d += 0.8) {
+          sample.lerpVectors(camera.position, position, d / distance);
+          const obstruction = (surface(grid, sample.x, sample.z) - sample.y) / d;
+          opacity = Math.min(opacity, 1 - smoothstep(obstruction, 0.014, 0.032));
+        }
+        for (let i = 0; i < count; i++) {
+          if (Math.abs(occupied[i].x - x) < 160 && Math.abs(occupied[i].y - y) < 52) opacity = 0;
+        }
+        if (opacity > 0) {
+          occupied[count++].set(x, y);
+          el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+        }
+        el.style.opacity = (opacity * 0.84).toFixed(2);
+      }
+    };
+  }
+
+  function fovAt(t: number, aspect: number) {
+    return (
+      48 +
+      12 * smoothstep(t, 0.96, 1) +
+      16 * (1 - smoothstep(t, 0.1, 0.24)) +
+      12 * (1 - smoothstep(aspect, 0.5, 1.2))
+    );
+  }
+
+  async function start(stage: HTMLElement, canvas: HTMLCanvasElement, terrainUrl: string) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+    const night = () => Number(document.documentElement.classList.contains('dark'));
+    const params = new URLSearchParams(location.search);
+    let season = resolveSeason(params.get('season'));
+    let daylight = resolveLight(params.get('light'));
+    let paused = true;
+
+    // Keep selections made while the elevation image is still loading.
+    function setEnvironment(event: Event) {
+      const { detail } = event as CustomEvent<Environment>;
+      if (detail?.season) season = resolveSeason(detail.season);
+      if (detail?.light) daylight = resolveLight(detail.light);
+      if (!paused) requestDraw();
+    }
+
+    const listen = () => window.addEventListener('alpine-env-set', setEnvironment);
+    const unlisten = () => window.removeEventListener('alpine-env-set', setEnvironment);
+    listen();
+    window.addEventListener('pagehide', unlisten);
+    window.addEventListener('pageshow', listen);
+
+    const image = new Image();
+    image.src = terrainUrl;
+    await image.decode();
+    const grid = readTerrain(image);
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: true });
+    if (!gl) return;
+    const renderer = new THREE.WebGLRenderer({ canvas, context: gl });
+    const sunAxis = new THREE.Vector3();
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.008, 560);
+    camera.rotation.order = 'YXZ';
+    const updateMarkers = createMarkers(stage, grid);
+
+    const heights = new THREE.DataTexture(
+      Uint8Array.from(grid, (y) => Math.round(((y * metresPerUnit) / relief) * 255)),
+      size,
+      size,
+      THREE.RedFormat,
+    );
+    heights.minFilter = heights.magFilter = THREE.LinearFilter;
+    heights.needsUpdate = true;
+    const uniforms = {
+      uNoise: { value: noiseTexture() },
+      uTerrain: { value: heights },
+      uSun: { value: suns[daylight].clone() },
+      uNight: { value: night() },
+      uMist: { value: 0 },
+      uTime: { value: 0 },
+      uCloud: { value: height(cloudBase) },
+      uSeason: { value: seasons[season].clone() },
+      uDawn: { value: Number(daylight === 'sunrise') },
+      uDusk: { value: Number(daylight === 'sunset') },
+    };
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(440, 36, 24),
+      new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: vertex,
+        fragmentShader: skyFragment,
+        side: THREE.BackSide,
+        depthWrite: false,
+      }),
+    );
+    sky.renderOrder = 1;
+    const terrain = new THREE.Mesh(
+      buildTerrain(grid),
+      new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: rockVertex,
+        fragmentShader: rockFragment,
+      }),
+    );
+    const cloudPlane = new THREE.PlaneGeometry(380, 380).rotateX(-Math.PI / 2);
+    const cloudMaterial = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: vertex,
+      fragmentShader: cloudFragment,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    cloudMaterial.forceSinglePass = true;
+    const clouds = [cloudBase - 70, cloudBase, cloudTop].map((m) => {
+      const layer = new THREE.Mesh(cloudPlane, cloudMaterial);
+      layer.position.set(127.5, height(m), 127.5);
+      return layer;
+    });
+    // Sparse spindrift, wrapped around the eye in world space. Fade the
+    // boundaries of the box so individual ice crystals never pop into view.
+    const flakes = new THREE.BufferGeometry();
+    const seeds = Float32Array.from({ length: 560 * 3 }, () => Math.random());
+    flakes.setAttribute('position', new THREE.BufferAttribute(seeds, 3));
+    const snow = new THREE.Points(
+      flakes,
+      new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec4 uSeason;
+        varying float opacity;
+        void main() {
+          vec3 wind = vec3(0.57 + position.x * 0.28, -0.24, 0.16);
+          vec3 offset = mod(position * 28.0 + wind * uTime - cameraPosition, 28.0) - 14.0;
+          float d = length(offset);
+          opacity = uSeason.w * smoothstep(0.7, 2.4, d) * (1.0 - smoothstep(7.0, 14.0, d));
+          gl_PointSize = clamp(14.0 / max(d, 1.0), 1.0, 3.5);
+          gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + offset, 1.0);
+        }
+      `,
+        fragmentShader: /* glsl */ `
+        uniform float uNight;
+        varying float opacity;
+        void main() {
+          float soft = 1.0 - smoothstep(0.05, 0.50, length(gl_PointCoord - 0.5));
+          gl_FragColor = vec4(vec3(1.0), opacity * soft * mix(0.57, 0.29, uNight));
+          #include <colorspace_fragment>
+        }
+      `,
+      }),
+    );
+    snow.frustumCulled = false;
+    const forest = buildForest(grid, uniforms);
+    scene.add(terrain, sky, ...clouds, snow, forest);
+
+    const ascentEl = document.getElementById('ascent-stage');
+    let travel = 0;
+    let needsResize = true;
+    let lastDrawn = -1;
+    let lastProgress = -1;
+    const look = new THREE.Vector3();
+    const pan = new THREE.Vector2();
+    const desired = new THREE.Vector2();
+    let lastSeason = '';
+    let lastLighting = '';
+    let lastAboveClouds = false;
+    let lastReport = -Infinity;
+    let lastZone = '';
+    let frame = 0;
+    let lastTime = 0;
+    let failed = false;
+
+    function draw(now: number) {
+      frame = 0;
+      if (paused || failed) return;
+      const still = reduced.matches;
+      if (needsResize) {
+        const width = Math.max(1, innerWidth);
+        const height = Math.max(1, innerHeight);
+        camera.aspect = width / height;
+        const pixelBudget = Math.sqrt(2250000 / (width * height));
+        renderer.setDrawingBufferSize(width, height, Math.min(devicePixelRatio, 1.65, pixelBudget));
+        needsResize = false;
+        lastTime = 0;
+      }
+      // Keep interactive motion at display refresh rate. Clouds and snow
+      // alone only need 30 fps, even on a high-refresh desktop display.
+      const dark = night();
+      const lighting = dark ? 'night' : daylight;
+      const targetSeason = seasons[season];
+      const targetSun = dark ? moon : suns[daylight];
+      const dawn = Number(lighting === 'sunrise');
+      const dusk = Number(lighting === 'sunset');
+      const sun = uniforms.uSun.value;
+      const weights = uniforms.uSeason.value;
+      const idle =
+        lastDrawn === travel &&
+        pan.distanceToSquared(desired) < 1e-8 &&
+        uniforms.uNight.value === dark &&
+        weights.equals(targetSeason) &&
+        sun.equals(targetSun) &&
+        uniforms.uDawn.value === dawn &&
+        uniforms.uDusk.value === dusk;
+      if (!still && idle && lastTime > 0 && now - lastTime < 32) {
+        requestDraw();
+        return;
+      }
+      const dt = Math.min(0.08, (now - lastTime) / 1000);
+      lastTime = now;
+      lastDrawn = travel;
+      const ease = (from: number, to: number, speed: number) =>
+        still ? to : damp(from, to, speed, dt);
+      const blend = ease(0, 1, 5);
+      weights.lerp(targetSeason, blend);
+      if (still || weights.dot(targetSeason) > 0.9999) weights.copy(targetSeason);
+
+      const snapLight = still || dark || uniforms.uNight.value !== dark;
+      uniforms.uNight.value = dark;
+      // Rotate along the shorter arc even for nearly opposite sunrise and sunset.
+      if (!sun.equals(targetSun)) {
+        const angle = sun.angleTo(targetSun);
+        if (snapLight || angle < 0.0001) sun.copy(targetSun);
+        else sun.applyAxisAngle(sunAxis.crossVectors(sun, targetSun).normalize(), angle * blend);
+      }
+      const fade = (from: number, to: number) =>
+        snapLight || Math.abs(from - to) < 0.0001 ? to : ease(from, to, 5);
+      uniforms.uDawn.value = fade(uniforms.uDawn.value, dawn);
+      uniforms.uDusk.value = fade(uniforms.uDusk.value, dusk);
+      snow.visible = !still && weights.w >= 0.02;
+      if (!still) uniforms.uTime.value += dt;
+      pan.x = ease(pan.x, desired.x, 6);
+      pan.y = ease(pan.y, desired.y, 6);
+
+      const eye = camera.position;
+      placeCamera(grid, travel, eye);
+      forest.visible = travel < 0.2;
+      angles.getPoint(travel, look);
+      camera.rotation.set(
+        THREE.MathUtils.degToRad(look.y) + pan.y,
+        THREE.MathUtils.degToRad(look.x) + pan.x,
+        0,
+      );
+      const woods = 1 - smoothstep(travel, 0.1, 0.24);
+      camera.fov = fovAt(travel, camera.aspect);
+      camera.near = THREE.MathUtils.lerp(0.1, 0.008, woods);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      sky.position.copy(eye);
+      const altitude = Math.round(minElevation + eye.y * metresPerUnit);
+      const aboveClouds = altitude > cloudTop;
+      uniforms.uMist.value =
+        0.26 * (1 - smoothstep(altitude, 2110, 2330)) +
+        0.52 * (1 - smoothstep(Math.abs(altitude - cloudBase), 0, 126));
+      for (const cloud of clouds) cloud.renderOrder = -Math.abs(cloud.position.y - eye.y);
+      try {
+        renderer.render(scene, camera);
+        if (failed) return;
+      } catch (error) {
+        failed = true;
+        stage.classList.remove('ready');
+        console.warn('Alpine scene unavailable', error);
+        return;
+      }
+      stage.classList.add('ready');
+      updateMarkers(camera);
+      const zone = zoneAt(travel);
+      if (
+        zone !== lastZone ||
+        season !== lastSeason ||
+        lighting !== lastLighting ||
+        aboveClouds !== lastAboveClouds ||
+        (travel !== lastProgress &&
+          (now - lastReport >= 80 || travel === 0 || travel === 1 || still))
+      ) {
+        window.dispatchEvent(
+          new CustomEvent('alpine-telemetry', {
+            detail: { altitude, zone, season, lighting, aboveClouds, progress: travel },
+          }),
+        );
+        lastProgress = travel;
+        lastZone = zone;
+        lastSeason = season;
+        lastLighting = lighting;
+        lastAboveClouds = aboveClouds;
+        lastReport = now;
+      }
+      if (!still) requestDraw();
+    }
+
+    function requestDraw() {
+      if (!paused && !frame && !failed) frame = requestAnimationFrame(draw);
+    }
+
+    function stopDrawing() {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      lastTime = 0;
+    }
+
+    function syncAscent() {
+      const rect = ascentEl?.getBoundingClientRect();
+      const wasPaused = paused;
+      paused = document.hidden || !!(rect && (rect.bottom <= 0 || rect.top >= innerHeight));
+      if (paused) {
+        if (!wasPaused) stopDrawing();
+        return;
+      }
+      // Use the same range as the sticky intro. Reading the portfolio below
+      // must not stretch the ascent or keep its WebGL loop running.
+      if (!reduced.matches) {
+        travel =
+          rect && ascentEl
+            ? clamp(-rect.top / Math.max(1, ascentEl.offsetHeight - innerHeight), 0, 1)
+            : clamp(
+                scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight),
+                0,
+                1,
+              );
+      }
+      if (wasPaused || needsResize || !reduced.matches) requestDraw();
+    }
+
+    function resize() {
+      // Changing the drawing buffer also allocates GPU resources. Defer it
+      // until the next visible frame, including orientation changes below.
+      needsResize = true;
+      syncAscent();
+    }
+
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (!paused && !reduced.matches && event.pointerType === 'mouse') {
+          desired.set(
+            (0.5 - event.clientX / innerWidth) * 0.18,
+            (0.5 - event.clientY / innerHeight) * 0.11,
+          );
+        }
+      },
+      { passive: true },
+    );
+    window.addEventListener('scroll', syncAscent, { passive: true });
+    window.addEventListener('pageshow', syncAscent);
+    window.addEventListener('pagehide', () => {
+      paused = true;
+      stopDrawing();
+    });
+    if (ascentEl) new ResizeObserver(syncAscent).observe(ascentEl);
+    window.addEventListener('resize', resize);
+    window.addEventListener('theme-pref-change', requestDraw);
+    scheme.addEventListener('change', requestDraw);
+    reduced.addEventListener('change', () => {
+      desired.set(0, 0);
+      syncAscent();
+      requestDraw();
+    });
+    document.addEventListener('visibilitychange', syncAscent);
+    canvas.addEventListener('webglcontextlost', () => {
+      failed = true;
+      stopDrawing();
+      stage.classList.remove('ready');
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      failed = false;
+      resize();
+    });
+    renderer.debug.onShaderError = (_gl, _program, vertex, fragment) => {
+      failed = true;
+      stage.classList.remove('ready');
+      console.warn(
+        'Alpine shader unavailable',
+        _gl.getShaderInfoLog(vertex),
+        _gl.getShaderInfoLog(fragment),
+      );
+    };
+    resize();
+  }
+
+  const stage = document.getElementById('alpine-stage');
+  const canvas = document.getElementById('alpine-webgl');
+  if (stage && canvas instanceof HTMLCanvasElement && stage.dataset.terrainUrl) {
+    start(stage, canvas, stage.dataset.terrainUrl).catch(() => {
+      stage.classList.remove('ready');
+    });
+  }
+</script>

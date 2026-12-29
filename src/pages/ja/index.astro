@@ -1,28 +1,19 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import Header from '../../components/Header.astro';
-import Hero from '../../components/Hero.astro';
-import About from '../../components/About.astro';
-import Skills from '../../components/Skills.astro';
-import Experience from '../../components/Experience.astro';
-import Projects from '../../components/Projects.astro';
-import Footer from '../../components/Footer.astro';
-
-const lang = 'ja' as const;
+const target = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 ---
 
-<Layout
-  lang={lang}
-  title="石黒 康太 - ポートフォリオ"
-  description="バックエンド・インフラ・AIに関心を持つ学生エンジニア、石黒康太のポートフォリオです。"
->
-  <Header lang={lang} />
-  <main>
-    <Hero lang={lang} />
-    <About lang={lang} />
-    <Skills lang={lang} />
-    <Experience lang={lang} />
-    <Projects lang={lang} />
-  </main>
-  <Footer lang={lang} />
-</Layout>
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    <link rel="canonical" href={target} />
+    <title>Redirecting…</title>
+    <script is:inline define:vars={{ target }}>
+      document.cookie = 'portfolio_lang=ja; path=/; max-age=31536000; SameSite=Lax';
+      window.location.replace(target + window.location.search + window.location.hash);
+    </script>
+  </head>
+  <body></body>
+</html>

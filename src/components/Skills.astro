@@ -1,213 +1,338 @@
 ---
-import type { Lang } from '../i18n/translations';
 import type { SimpleIcon } from 'simple-icons';
-import { useTranslations } from '../i18n/translations';
+import BiText from './BiText.astro';
 import {
-  siTypescript,
-  siRust,
-  siGo,
-  siHaskell,
-  siScala,
+  siAstro,
   siCplusplus,
-  siHono,
-  siTrpc,
-  siPrisma,
-  siFastapi,
-  siPydantic,
-  siNextdotjs,
-  siReact,
-  siTailwindcss,
-  siGooglecloud,
+  siDart,
   siDocker,
-  siTerraform,
-  siVercel,
-  siGooglebigquery,
+  siFastapi,
   siFirebase,
-  siN8n,
+  siGin,
+  siGo,
+  siGooglebigquery,
+  siGooglecloud,
+  siGraphql,
+  siHaskell,
+  siHono,
+  siKotlin,
+  siKtor,
   siLanggraph,
+  siN8n,
+  siNextdotjs,
+  siNixos,
+  siOpenapiinitiative,
+  siOpenjdk,
+  siPostgresql,
+  siPrisma,
+  siPydantic,
+  siPython,
+  siReact,
+  siRedis,
+  siRust,
+  siScala,
+  siTailwindcss,
+  siTerraform,
+  siTrpc,
+  siTypescript,
+  siVercel,
 } from 'simple-icons';
 
-interface Props {
-  lang: Lang;
-}
-
-const { lang } = Astro.props;
-const t = useTranslations(lang);
-
-type Label = 'interest' | 'course';
-type CustomIcon = { src: string };
-type Icon = SimpleIcon | CustomIcon;
-
-const iconMap: Record<string, Icon> = {
+const iconMap: Record<string, SimpleIcon> = {
   TypeScript: siTypescript,
-  Python: { src: '/portfolio/icons/python.svg' },
-  Rust: siRust,
+  Python: siPython,
   Go: siGo,
+  Kotlin: siKotlin,
+  Rust: siRust,
+  Dart: siDart,
   Haskell: siHaskell,
   Scala: siScala,
+  Java: siOpenjdk,
   'C / C++': siCplusplus,
   'Hono.js': siHono,
   tRPC: siTrpc,
   Prisma: siPrisma,
-  FastAPI: siFastapi,
-  Pydantic: siPydantic,
   'Next.js': siNextdotjs,
   React: siReact,
+  Astro: siAstro,
   'Tailwind CSS': siTailwindcss,
+  GraphQL: siGraphql,
+  FastAPI: siFastapi,
+  Pydantic: siPydantic,
+  LangGraph: siLanggraph,
+  Gin: siGin,
+  Ktor: siKtor,
+  PostgreSQL: siPostgresql,
+  Redis: siRedis,
+  BigQuery: siGooglebigquery,
+  Firestore: siFirebase,
   'Cloud Run': siGooglecloud,
   Docker: siDocker,
   Terraform: siTerraform,
+  Nix: siNixos,
   Vercel: siVercel,
-  BigQuery: siGooglebigquery,
-  Firestore: siFirebase,
+  OpenAPI: siOpenapiinitiative,
   n8n: siN8n,
-  LangGraph: siLanggraph,
-  Gin: { src: '/portfolio/icons/gin.svg' },
-  Java: { src: '/portfolio/icons/java.svg' },
 };
 
-// Dark icons (#000000 etc.) use currentColor so they're visible in dark mode
-function iconFill(hex: string): string {
+function iconBrandColor(hex: string): string {
   const r = parseInt(hex.slice(0, 2), 16);
   const g = parseInt(hex.slice(2, 4), 16);
   const b = parseInt(hex.slice(4, 6), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance < 0.2 ? 'currentColor' : `#${hex}`;
+  return luminance < 0.22 ? 'var(--color-foreground)' : `#${hex}`;
 }
 
-function isCustomIcon(icon: Icon): icon is CustomIcon {
-  return 'src' in icon;
+interface LanguageGroup {
+  name: string;
+  frameworks: string[];
+  note?: { ja: string; en: string };
 }
 
-function renderIcon(icon: Icon, size: number): string {
-  if (isCustomIcon(icon)) {
-    return `<img src="${icon.src}" width="${size}" height="${size}" aria-hidden="true" style="object-fit: contain;">`;
-  }
-  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" style="fill: ${iconFill(icon.hex)}"><path d="${icon.path}"/></svg>`;
-}
-
-const languageGroups: { name: string; labels: Label[]; frameworks: string[] }[] = [
+const languageGroups: LanguageGroup[] = [
   {
     name: 'TypeScript',
-    labels: [],
-    frameworks: ['Hono.js', 'tRPC', 'Prisma', 'Next.js', 'React', 'Tailwind CSS'],
-  },
-  {
-    name: 'Python',
-    labels: [],
-    frameworks: ['FastAPI', 'Pydantic'],
+    frameworks: [
+      'Hono.js',
+      'tRPC',
+      'Prisma',
+      'Next.js',
+      'React',
+      'Astro',
+      'Tailwind CSS',
+      'GraphQL',
+    ],
   },
   {
     name: 'Go',
-    labels: [],
-    frameworks: ['Gin'],
+    frameworks: ['Gin', 'Chi', 'gRPC', 'sqlc', 'oapi-codegen'],
+  },
+  {
+    name: 'Python',
+    frameworks: ['FastAPI', 'Pydantic', 'LangGraph'],
+  },
+  {
+    name: 'Kotlin',
+    frameworks: ['Ktor'],
+  },
+  {
+    name: 'Rust',
+    frameworks: [],
+    note: { ja: 'CLI / ツール開発', en: 'CLI / Tooling' },
   },
 ];
 
-const otherLanguages: { name: string; labels: Label[] }[] = [
-  { name: 'Rust', labels: ['interest'] },
-  { name: 'Haskell', labels: ['interest', 'course'] },
-  { name: 'Scala', labels: ['interest'] },
-  { name: 'Java', labels: ['course'] },
-  { name: 'C / C++', labels: ['course'] },
-];
+const databases = ['PostgreSQL', 'Redis', 'BigQuery', 'Firestore'];
 
-const infra = [
-  'Cloud Run',
-  'Docker',
-  'Terraform',
-  'Vercel',
-  'BigQuery',
-  'Firestore',
-  'LangGraph',
-  'n8n',
-];
+const infraTools = ['Cloud Run', 'Docker', 'Terraform', 'Nix', 'Vercel', 'OpenAPI', 'n8n'];
+
+const otherLanguages = ['Dart', 'Haskell', 'Scala', 'Java', 'C / C++'];
 ---
 
-<section id="skills" class="border-divider border-t py-24">
-  <div class="mx-auto max-w-4xl px-6">
-    <h2 data-animate class="text-foreground mb-12 text-2xl font-bold">{t('skills.title')}</h2>
+<section id="skills" class="border-divider scroll-mt-16 border-t py-24 sm:py-32">
+  <div class="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[240px_1fr] lg:gap-16">
+    <!-- Left sticky index -->
+    <div data-animate class="lg:sticky lg:top-24 lg:self-start">
+      <div
+        class="font-mono-tech text-tertiary mb-2 flex items-center gap-2 text-[11px] tracking-[0.16em] uppercase"
+      >
+        <span>05</span>
+        <span class="bg-divider h-px w-4" aria-hidden="true"></span>
+        <span>SPEC</span>
+      </div>
+      <h2 class="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
+        <BiText k="skills.title" />
+      </h2>
+    </div>
 
-    <div class="grid gap-10 lg:grid-cols-3">
-      <!-- Languages & Frameworks -->
-      <div data-animate class="lg:col-span-2" style="transition-delay: 100ms">
-        <h3 class="text-tertiary mb-6 text-xs font-semibold tracking-widest uppercase">
-          {t('skills.lang_and_frameworks')}
+    <!-- Right technical spec sheet -->
+    <div class="min-w-0 space-y-12">
+      <!-- 01: Languages & Frameworks -->
+      <div data-animate>
+        <h3
+          class="font-mono-tech border-outline-strong text-tertiary mb-4 border-b pb-3 text-xs font-semibold tracking-[0.14em] uppercase"
+        >
+          <BiText k="skills.lang_and_frameworks" />
         </h3>
 
-        <div class="space-y-6">
+        <div class="divide-divider divide-y">
           {
-            languageGroups.map((group) => (
-              <div>
-                <div class="mb-2 flex items-center gap-2">
-                  {iconMap[group.name] && (
-                    <Fragment set:html={renderIcon(iconMap[group.name], 18)} />
-                  )}
-                  <span class="text-emphasis text-sm font-semibold">{group.name}</span>
-                </div>
-                {group.frameworks.length > 0 && (
-                  <div class="border-divider border-l-2 pl-4">
-                    <div class="flex flex-wrap gap-x-4 gap-y-2">
-                      {group.frameworks.map((fw) => (
-                        <div class="flex items-center gap-1.5">
-                          {iconMap[fw] && <Fragment set:html={renderIcon(iconMap[fw], 14)} />}
+            languageGroups.map((group) => {
+              const langIcon = iconMap[group.name];
+              return (
+                <div class="grid gap-3.5 py-5 sm:grid-cols-[160px_1fr] sm:items-start">
+                  <div
+                    class="skill-item flex items-center gap-2.5"
+                    style={langIcon ? `--skill-brand: ${iconBrandColor(langIcon.hex)}` : undefined}
+                  >
+                    {langIcon && (
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="17"
+                        height="17"
+                        aria-hidden="true"
+                        class="skill-icon shrink-0 transition-colors duration-200"
+                      >
+                        <path d={langIcon.path} />
+                      </svg>
+                    )}
+                    <span class="text-foreground text-sm font-semibold">{group.name}</span>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+                    {group.frameworks.map((fw) => {
+                      const fwIcon = iconMap[fw];
+                      return (
+                        <div
+                          class="skill-item flex items-center gap-2"
+                          style={
+                            fwIcon ? `--skill-brand: ${iconBrandColor(fwIcon.hex)}` : undefined
+                          }
+                        >
+                          {fwIcon && (
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="14"
+                              height="14"
+                              aria-hidden="true"
+                              class="skill-icon shrink-0 transition-colors duration-200"
+                            >
+                              <path d={fwIcon.path} />
+                            </svg>
+                          )}
                           <span class="text-secondary text-sm">{fw}</span>
                         </div>
-                      ))}
-                    </div>
+                      );
+                    })}
+                    {group.note && (
+                      <span class="font-mono-tech text-tertiary text-xs">
+                        <BiText text={group.note} />
+                      </span>
+                    )}
                   </div>
-                )}
-              </div>
-            ))
+                </div>
+              );
+            })
           }
-
-          <!-- Other languages -->
-          <div class="border-divider border-t pt-5">
-            <h4 class="text-tertiary mb-3 text-xs font-medium tracking-wider uppercase">
-              {t('skills.other_languages')}
-            </h4>
-            <ul class="flex flex-wrap gap-x-5 gap-y-2">
-              {
-                otherLanguages.map((lang_item) => (
-                  <li class="flex items-center gap-1.5">
-                    {iconMap[lang_item.name] && (
-                      <Fragment set:html={renderIcon(iconMap[lang_item.name], 14)} />
-                    )}
-                    <span class="text-emphasis text-sm font-medium">{lang_item.name}</span>
-                    {lang_item.labels.includes('interest') && (
-                      <span class="bg-badge text-badge-fg rounded-full px-2 py-0.5 text-xs font-medium">
-                        {t('skills.level.interest')}
-                      </span>
-                    )}
-                    {lang_item.labels.includes('course') && (
-                      <span class="bg-course text-course-fg rounded-full px-2 py-0.5 text-xs font-medium">
-                        {t('skills.level.course')}
-                      </span>
-                    )}
-                  </li>
-                ))
-              }
-            </ul>
-          </div>
         </div>
       </div>
 
-      <!-- Infra -->
-      <div data-animate style="transition-delay: 200ms">
-        <h3 class="text-tertiary mb-6 text-xs font-semibold tracking-widest uppercase">
-          {t('skills.infra')}
+      <!-- 02: Databases & Data -->
+      <div data-animate style="transition-delay: 60ms">
+        <h3
+          class="font-mono-tech border-outline-strong text-tertiary mb-4 border-b pb-3 text-xs font-semibold tracking-[0.14em] uppercase"
+        >
+          <BiText k="skills.data" />
         </h3>
-        <ul class="space-y-3">
+        <ul class="grid grid-cols-2 gap-x-6 gap-y-3.5 pt-2 sm:grid-cols-4">
           {
-            infra.map((name) => (
-              <li class="flex items-center gap-2">
-                {iconMap[name] && <Fragment set:html={renderIcon(iconMap[name], 14)} />}
-                <span class="text-emphasis text-sm font-medium">{name}</span>
-              </li>
-            ))
+            databases.map((name) => {
+              const icon = iconMap[name];
+              return (
+                <li
+                  class="skill-item flex items-center gap-2.5"
+                  style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
+                >
+                  {icon && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      class="skill-icon shrink-0 transition-colors duration-200"
+                    >
+                      <path d={icon.path} />
+                    </svg>
+                  )}
+                  <span class="text-foreground text-sm font-medium">{name}</span>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </div>
+
+      <!-- 03: Infrastructure & Tools -->
+      <div data-animate style="transition-delay: 110ms">
+        <h3
+          class="font-mono-tech border-outline-strong text-tertiary mb-4 border-b pb-3 text-xs font-semibold tracking-[0.14em] uppercase"
+        >
+          <BiText k="skills.infra" />
+        </h3>
+        <ul class="grid grid-cols-2 gap-x-6 gap-y-3.5 pt-2 sm:grid-cols-4">
+          {
+            infraTools.map((name) => {
+              const icon = iconMap[name];
+              return (
+                <li
+                  class="skill-item flex items-center gap-2.5"
+                  style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
+                >
+                  {icon && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      class="skill-icon shrink-0 transition-colors duration-200"
+                    >
+                      <path d={icon.path} />
+                    </svg>
+                  )}
+                  <span class="text-foreground text-sm font-medium">{name}</span>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </div>
+
+      <!-- 04: Other Languages -->
+      <div data-animate style="transition-delay: 160ms">
+        <h3
+          class="font-mono-tech border-outline-strong text-tertiary mb-4 border-b pb-3 text-xs font-semibold tracking-[0.14em] uppercase"
+        >
+          <BiText k="skills.other_languages" />
+        </h3>
+        <ul class="grid grid-cols-2 gap-x-6 gap-y-3.5 pt-2 sm:grid-cols-4">
+          {
+            otherLanguages.map((name) => {
+              const icon = iconMap[name];
+              return (
+                <li
+                  class="skill-item flex items-center gap-2.5"
+                  style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
+                >
+                  {icon && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      aria-hidden="true"
+                      class="skill-icon shrink-0 transition-colors duration-200"
+                    >
+                      <path d={icon.path} />
+                    </svg>
+                  )}
+                  <span class="text-foreground text-sm font-medium">{name}</span>
+                </li>
+              );
+            })
           }
         </ul>
       </div>
     </div>
   </div>
 </section>
+
+<style>
+  .skill-icon {
+    fill: var(--color-tertiary);
+  }
+
+  @media (hover: hover) {
+    .skill-item:hover .skill-icon {
+      fill: var(--skill-brand);
+    }
+  }
+</style>

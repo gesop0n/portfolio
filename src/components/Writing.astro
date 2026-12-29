@@ -1,0 +1,82 @@
+---
+import { siZenn } from 'simple-icons';
+import BiText from './BiText.astro';
+import { ZENN_ARTICLES } from '../data/portfolio';
+---
+
+<section id="writing" class="border-divider scroll-mt-16 border-t py-24 sm:py-32">
+  <div class="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[240px_1fr] lg:gap-16">
+    <!-- Left sticky index -->
+    <div data-animate class="lg:sticky lg:top-24 lg:self-start">
+      <div
+        class="font-mono-tech text-tertiary mb-2 flex items-center gap-2 text-[11px] tracking-[0.16em] uppercase"
+      >
+        <span>02</span>
+        <span class="bg-divider h-px w-4" aria-hidden="true"></span>
+        <span>ZENN</span>
+      </div>
+      <h2 class="text-foreground mb-4 text-2xl font-bold tracking-tight sm:text-3xl">
+        <BiText k="writing.title" />
+      </h2>
+      <p class="text-secondary mb-6 text-xs leading-relaxed">
+        <BiText k="writing.subtitle" />
+      </p>
+      <a
+        href="https://zenn.dev/kota35"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-mono-tech border-outline-strong text-foreground inline-flex min-h-11 items-center gap-2 border-b pb-1 text-xs font-medium transition-opacity duration-200 hover:opacity-70"
+      >
+        <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+          <path d={siZenn.path}></path>
+        </svg>
+        <BiText k="writing.all" />
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <!-- Right editorial list -->
+    <div class="border-divider min-w-0 border-t">
+      {
+        ZENN_ARTICLES.map((article, i) => (
+          <a
+            data-animate
+            style={`transition-delay: ${i * 60}ms`}
+            href={article.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group border-divider hover:bg-surface/65 block border-b py-8 transition-colors duration-200 sm:-mx-5 sm:px-5"
+          >
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-mono-tech text-tertiary flex items-center gap-3 text-xs">
+                <span>{article.publishedAt}</span>
+                <span aria-hidden="true">/</span>
+                <span>ZENN (@kota35)</span>
+              </div>
+              <span class="font-mono-tech text-foreground inline-flex items-center gap-1 text-xs font-medium">
+                <BiText k="writing.read" />
+                <span aria-hidden="true">↗</span>
+              </span>
+            </div>
+
+            <h3 class="text-foreground mb-3 text-lg leading-snug font-bold tracking-tight sm:text-xl">
+              <BiText text={article.title} />
+            </h3>
+
+            <p class="text-secondary mb-5 max-w-[38em] text-sm leading-relaxed">
+              <BiText text={article.summary} />
+            </p>
+
+            <div class="flex flex-wrap gap-2">
+              {article.tags.map((tag) => (
+                <span class="font-mono-tech bg-tag text-tag-fg rounded-sm px-2.5 py-1 text-[11px] font-medium">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</section>
