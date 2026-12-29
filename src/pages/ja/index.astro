@@ -5,12 +5,13 @@ const target = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 <!doctype html>
 <html lang="ja">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="robots" content="noindex" />
-    <meta http-equiv="refresh" content={`0;url=${target}`} />
-    <link rel="canonical" href={target} />
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <meta http-equiv="refresh" content={`0;url=${target}`}>
+    <link rel="canonical" href={target}>
     <title>Redirecting…</title>
     <script is:inline define:vars={{ target }}>
+      // biome-ignore lint/suspicious/noDocumentCookie: synchronous cookie write is required before redirect
       document.cookie = 'portfolio_lang=ja; path=/; max-age=31536000; SameSite=Lax';
       window.location.replace(target + window.location.search + window.location.hash);
     </script>

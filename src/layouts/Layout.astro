@@ -25,42 +25,42 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 <!doctype html>
 <html lang="ja" data-lang="ja">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content={descriptionJa} />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content={descriptionJa}>
 
     <!-- OGP -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:title" content={titleJa} />
-    <meta property="og:description" content={descriptionJa} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:locale" content="ja_JP" />
-    <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:site_name" content="Kota Ishikuro" />
+    <meta property="og:type" content="website">
+    <meta property="og:url" content={canonicalUrl}>
+    <meta property="og:title" content={titleJa}>
+    <meta property="og:description" content={descriptionJa}>
+    <meta property="og:image" content={ogImage}>
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:site_name" content="Kota Ishikuro">
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={titleJa} />
-    <meta name="twitter:description" content={descriptionJa} />
-    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content={titleJa}>
+    <meta name="twitter:description" content={descriptionJa}>
+    <meta name="twitter:image" content={ogImage}>
 
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" href={`${baseUrl}/favicon.ico`} sizes="any" />
-    <link rel="icon" type="image/png" sizes="192x192" href={`${baseUrl}/favicon.png`} />
-    <link rel="apple-touch-icon" sizes="180x180" href={`${baseUrl}/apple-touch-icon.png`} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="canonical" href={canonicalUrl}>
+    <link rel="icon" href={`${baseUrl}/favicon.ico`} sizes="any">
+    <link rel="icon" type="image/png" sizes="192x192" href={`${baseUrl}/favicon.png`}>
+    <link rel="apple-touch-icon" sizes="180x180" href={`${baseUrl}/apple-touch-icon.png`}>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
       rel="stylesheet"
-    />
-    <meta name="generator" content={Astro.generator} />
+    >
+    <meta name="generator" content={Astro.generator}>
     <title>{titleJa}</title>
 
     <!-- FOUC 防止: 言語（Cookie / ブラウザ設定）とテーマ（OS 追従）を初回描画前に確定 -->
     <script is:inline define:vars={{ titleJa, titleEn, descriptionJa, descriptionEn }}>
-      (function () {
+      (() => {
         const COOKIE_NAME = 'portfolio_lang';
         const TITLES = { ja: titleJa, en: titleEn };
         const DESCRIPTIONS = { ja: descriptionJa, en: descriptionEn };
@@ -71,7 +71,8 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
         }
 
         function writeLangCookie(lang) {
-          document.cookie = COOKIE_NAME + '=' + lang + '; path=/; max-age=31536000; SameSite=Lax';
+          // biome-ignore lint/suspicious/noDocumentCookie: synchronous cookie write is required before first paint
+          document.cookie = `${COOKIE_NAME}=${lang}; path=/; max-age=31536000; SameSite=Lax`;
         }
 
         function detectBrowserLang() {
@@ -99,13 +100,13 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 
         applyLang(readLangCookie() || detectBrowserLang());
 
-        window.__setLang = function (lang) {
+        window.__setLang = (lang) => {
           const safe = lang === 'en' ? 'en' : 'ja';
           writeLangCookie(safe);
           applyLang(safe);
         };
 
-        window.__toggleLang = function () {
+        window.__toggleLang = () => {
           const current = document.documentElement.dataset.lang === 'en' ? 'en' : 'ja';
           const next = current === 'ja' ? 'en' : 'ja';
           writeLangCookie(next);
@@ -126,13 +127,13 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
         }
         applyTheme();
         media.addEventListener('change', applyTheme);
-        window.__setTheme = function (pref) {
+        window.__setTheme = (pref) => {
           const safe = pref === 'light' || pref === 'dark' || pref === 'system' ? pref : 'system';
           localStorage.setItem('theme-pref', safe);
           applyTheme();
           window.dispatchEvent(new CustomEvent('theme-pref-change', { detail: safe }));
         };
-        window.__cycleTheme = function () {
+        window.__cycleTheme = () => {
           const order = ['system', 'light', 'dark'];
           const current = getPref();
           const next = order[(order.indexOf(current) + 1) % order.length];
@@ -165,7 +166,9 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const targets = document.querySelectorAll('[data-animate]');
       if (reduced) {
-        targets.forEach((el) => el.classList.add('is-visible'));
+        targets.forEach((el) => {
+          el.classList.add('is-visible');
+        });
       } else {
         const observer = new IntersectionObserver(
           (entries) => {
@@ -178,7 +181,9 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
           },
           { threshold: 0.08 },
         );
-        targets.forEach((el) => observer.observe(el));
+        targets.forEach((el) => {
+          observer.observe(el);
+        });
       }
     </script>
   </body>

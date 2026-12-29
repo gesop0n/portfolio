@@ -1,6 +1,6 @@
 ---
+import { BACKGROUND_ITEMS, WORK_PROJECTS } from '../data/portfolio';
 import BiText from './BiText.astro';
-import { WORK_PROJECTS, BACKGROUND_ITEMS } from '../data/portfolio';
 ---
 
 <section id="experience" class="border-divider scroll-mt-16 border-t py-24 sm:py-32">
@@ -34,34 +34,32 @@ import { WORK_PROJECTS, BACKGROUND_ITEMS } from '../data/portfolio';
         </div>
 
         <ol class="divide-divider divide-y">
-          {
-            WORK_PROJECTS.map((item, i) => (
-              <li
-                data-animate
-                style={`transition-delay: ${i * 50}ms`}
-                class="grid gap-3 py-7 md:grid-cols-[175px_1fr] md:gap-8"
-              >
-                <p class="font-mono-tech text-tertiary pt-0.5 text-xs">
-                  <BiText text={item.period} />
+          {WORK_PROJECTS.map((item, i) => (
+            <li
+              data-animate
+              style={`transition-delay: ${i * 50}ms`}
+              class="grid gap-3 py-7 md:grid-cols-[175px_1fr] md:gap-8"
+            >
+              <p class="font-mono-tech text-tertiary pt-0.5 text-xs">
+                <BiText text={item.period} />
+              </p>
+              <div class="min-w-0">
+                <h4 class="text-foreground mb-2 text-base font-semibold tracking-tight">
+                  <BiText text={item.title} />
+                </h4>
+                <p class="text-secondary mb-4 max-w-[38em] text-sm leading-relaxed">
+                  <BiText text={item.summary} />
                 </p>
-                <div class="min-w-0">
-                  <h4 class="text-foreground mb-2 text-base font-semibold tracking-tight">
-                    <BiText text={item.title} />
-                  </h4>
-                  <p class="text-secondary mb-4 max-w-[38em] text-sm leading-relaxed">
-                    <BiText text={item.summary} />
-                  </p>
-                  <div class="flex flex-wrap gap-1.5">
-                    {item.tags.map((tag) => (
-                      <span class="font-mono-tech bg-tag text-tag-fg rounded-sm px-2 py-0.5 text-[11px] font-medium">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                <div class="flex flex-wrap gap-1.5">
+                  {item.tags.map((tag) => (
+                    <span class="font-mono-tech bg-tag text-tag-fg rounded-sm px-2 py-0.5 text-[11px] font-medium">
+                      {tag}
+                    </span>
+                  ))}
                 </div>
-              </li>
-            ))
-          }
+              </div>
+            </li>
+          ))}
         </ol>
       </div>
 
@@ -73,29 +71,27 @@ import { WORK_PROJECTS, BACKGROUND_ITEMS } from '../data/portfolio';
         </div>
 
         <ol class="divide-divider divide-y">
-          {
-            BACKGROUND_ITEMS.map((item, i) => (
-              <li
-                data-animate
-                style={`transition-delay: ${i * 50}ms`}
-                class="grid gap-2 py-5 md:grid-cols-[175px_1fr] md:gap-8"
-              >
-                <p class="font-mono-tech text-tertiary pt-0.5 text-xs">
-                  <BiText text={item.period} />
-                </p>
-                <div class="min-w-0">
-                  <h4 class="text-foreground text-sm font-semibold sm:text-[15px]">
-                    <BiText text={item.title} />
-                  </h4>
-                  {item.description && (
-                    <p class="text-secondary mt-1 max-w-[38em] text-sm leading-relaxed">
-                      <BiText text={item.description} />
-                    </p>
-                  )}
-                </div>
-              </li>
-            ))
-          }
+          {BACKGROUND_ITEMS.map((item, i) => (
+            <li
+              data-animate
+              style={`transition-delay: ${i * 50}ms`}
+              class="grid gap-2 py-5 md:grid-cols-[175px_1fr] md:gap-8"
+            >
+              <p class="font-mono-tech text-tertiary pt-0.5 text-xs">
+                <BiText text={item.period} />
+              </p>
+              <div class="min-w-0">
+                <h4 class="text-foreground text-sm font-semibold sm:text-[15px]">
+                  <BiText text={item.title} />
+                </h4>
+                {item.description && (
+                  <p class="text-secondary mt-1 max-w-[38em] text-sm leading-relaxed">
+                    <BiText text={item.description} />
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
         </ol>
       </div>
     </div>

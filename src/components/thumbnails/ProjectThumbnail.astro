@@ -14,7 +14,7 @@ interface Props {
 const { thumbnail, id, className = 'aspect-[16/10] w-full' } = Astro.props;
 ---
 
-<div class={`relative overflow-hidden rounded-sm border border-divider ${className}`}>
+<div class={`border-divider relative overflow-hidden rounded-sm border ${className}`}>
   {thumbnail.kind === 'mesh' && <MeshThumbnail mesh={thumbnail} />}
   {thumbnail.kind === 'aurora' && <AuroraThumbnail id={id} palette={thumbnail.palette} />}
 </div>

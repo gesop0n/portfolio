@@ -29,17 +29,16 @@ const landmarks = [
     role="img"
     aria-label={sceneLabelJa}
     data-aria-ja={sceneLabelJa}
-    data-aria-en={sceneLabelEn}></canvas>
+    data-aria-en={sceneLabelEn}
+  ></canvas>
   <div id="alpine-veil" class="absolute inset-0"></div>
-  {
-    landmarks.map(([name, altitude, x, z]) => (
-      <div class="alpine-point font-mono-tech" aria-hidden="true" data-x={x} data-z={z}>
-        <span>
-          {name} <b>{altitude}M</b>
-        </span>
-      </div>
-    ))
-  }
+  {landmarks.map(([name, altitude, x, z]) => (
+    <div class="alpine-point font-mono-tech" aria-hidden="true" data-x={x} data-z={z}>
+      <span>
+        {name} <b>{altitude}M</b>
+      </span>
+    </div>
+  ))}
 </div>
 
 <style>
@@ -55,9 +54,6 @@ const landmarks = [
   }
   .ready #alpine-webgl {
     opacity: 1;
-  }
-  #alpine-stage:not(.ready) .alpine-point {
-    visibility: hidden;
   }
   #alpine-veil {
     background: linear-gradient(to bottom, transparent 74%, var(--background));
@@ -84,11 +80,14 @@ const landmarks = [
       0 0 4px #000,
       0 0 10px #000c;
   }
+  #alpine-stage:not(.ready) .alpine-point {
+    visibility: hidden;
+  }
   .alpine-point::before {
     content: '+';
     position: absolute;
     transform: translate(-50%, -50%);
-    font: 14px/1 monospace;
+    font: 14px / 1 monospace;
     letter-spacing: 0;
   }
   .alpine-point::after {
@@ -119,6 +118,7 @@ const landmarks = [
 
 <script>
   import * as THREE from 'three';
+
   const size = 256;
   const minElevation = 1289.9;
   const relief = 3179.8 - minElevation;
@@ -572,7 +572,7 @@ const landmarks = [
     const trunk = new THREE.CylinderGeometry(0.002, 0.016, 1.08, 9, 1, true).translate(0, 0.46, 0);
     const vertices = Array.from(trunk.attributes.position.array);
     const uv = Array.from(trunk.attributes.uv.array, (v) => -1 - v);
-    const indices = Array.from(trunk.index!.array);
+    const indices = trunk.index ? Array.from(trunk.index.array) : [];
     // Drooping sprays meet along a raised spine, arranged in uneven whorls.
     for (let level = 0; level < 16; level++) {
       const h = 0.18 + 0.052 * level;

@@ -1,7 +1,7 @@
 ---
 import { siGithub, siZenn } from 'simple-icons';
-import BiText from './BiText.astro';
 import { PROFILE, SOCIAL_LINKS } from '../data/portfolio';
+import BiText from './BiText.astro';
 
 const avatarUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/avatar.jpg`;
 const iconPaths = { github: siGithub.path, zenn: siZenn.path } as const;
@@ -101,12 +101,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
                 <span><BiText ja="外観" en="APPEARANCE" /></span>
                 <span id="env-theme-status" class="text-secondary">AUTO</span>
               </div>
-              <div
-                class="env-seg grid-cols-3"
-                data-env-seg="theme"
-                role="group"
-                aria-label="Appearance"
-              >
+              <fieldset class="env-seg grid-cols-3" data-env-seg="theme" aria-label="Appearance">
                 <div class="env-seg-thumb" aria-hidden="true"></div>
                 <button
                   type="button"
@@ -122,7 +117,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
                 <button type="button" class="env-seg-btn" data-val="dark" aria-pressed="false">
                   Dark
                 </button>
-              </div>
+              </fieldset>
             </div>
 
             <!-- Season -->
@@ -133,12 +128,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
                 <span><BiText ja="季節" en="SEASON" /></span>
                 <span id="env-season-status" class="text-secondary">AUTO</span>
               </div>
-              <div
-                class="env-seg grid-cols-5"
-                data-env-seg="season"
-                role="group"
-                aria-label="Season"
-              >
+              <fieldset class="env-seg grid-cols-5" data-env-seg="season" aria-label="Season">
                 <div class="env-seg-thumb" aria-hidden="true"></div>
                 <button
                   type="button"
@@ -160,7 +150,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
                 <button type="button" class="env-seg-btn" data-val="winter" aria-pressed="false">
                   <BiText ja="冬" en="Win" />
                 </button>
-              </div>
+              </fieldset>
             </div>
 
             <!-- Daylight -->
@@ -171,11 +161,10 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
                 <span><BiText ja="時間帯" en="LIGHT" /></span>
                 <span id="env-light-status" class="text-secondary">AUTO</span>
               </div>
-              <div
+              <fieldset
                 id="env-light-seg"
                 class="env-seg grid-cols-4"
                 data-env-seg="light"
-                role="group"
                 aria-label="Lighting"
               >
                 <div class="env-seg-thumb" aria-hidden="true"></div>
@@ -196,7 +185,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
                 <button type="button" class="env-seg-btn" data-val="sunset" aria-pressed="false">
                   <BiText ja="夕" en="Dusk" />
                 </button>
-              </div>
+              </fieldset>
             </div>
           </div>
         </div>
@@ -217,7 +206,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
               width="68"
               height="68"
               class="h-16 w-16 shrink-0 rounded-full border border-white/80 bg-white object-cover shadow-md sm:h-18 sm:w-18"
-            />
+            >
             <div class="min-w-0">
               <p
                 class="ascent-shadow font-mono-tech text-foreground/90 text-[11px] font-medium tracking-[0.16em] uppercase"
@@ -239,27 +228,25 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
           </p>
 
           <div class="mt-4 flex flex-wrap items-center gap-2.5">
-            {
-              SOCIAL_LINKS.map((link) => (
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class:list={[
-                    'inline-flex min-h-11 items-center gap-2 rounded-sm px-4 text-xs font-medium transition-opacity duration-200',
-                    link.id === 'zenn'
-                      ? 'bg-foreground text-background hover:opacity-85'
-                      : 'border-outline-strong bg-background/85 text-foreground hover:bg-background border backdrop-blur-md',
-                  ]}
-                >
-                  <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={iconPaths[link.id]} />
-                  </svg>
-                  <span>{link.label}</span>
-                  <span class="font-mono-tech opacity-75">{link.handle}</span>
-                </a>
-              ))
-            }
+            {SOCIAL_LINKS.map((link) => (
+              <a
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class:list={[
+                  'inline-flex min-h-11 items-center gap-2 rounded-sm px-4 text-xs font-medium transition-opacity duration-200',
+                  link.id === 'zenn'
+                    ? 'bg-foreground text-background hover:opacity-85'
+                    : 'border-outline-strong bg-background/85 text-foreground hover:bg-background border backdrop-blur-md',
+                ]}
+              >
+                <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={iconPaths[link.id]} />
+                </svg>
+                <span>{link.label}</span>
+                <span class="font-mono-tech opacity-75">{link.handle}</span>
+              </a>
+            ))}
             <span
               class="font-mono-tech bg-background/72 text-foreground ml-1 inline-flex items-center gap-1.5 rounded-sm px-3 py-2 text-[11px] tracking-[0.14em] uppercase backdrop-blur-md"
             >
@@ -298,7 +285,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
           <span>ROUTE</span>
           <span id="ascent-pct">0%</span>
         </div>
-        <svg viewBox="0 0 168 40" class="h-10 w-full overflow-visible">
+        <svg viewBox="0 0 168 40" class="h-10 w-full overflow-visible" aria-hidden="true">
           <defs>
             <clipPath id="ascent-avatar-clip">
               <circle cx="0" cy="0" r="7"></circle>
@@ -311,16 +298,23 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
             fill="none"
             stroke="currentColor"
             stroke-width="1.2"
-            class="text-outline-strong"></path>
+            class="text-outline-strong"
+          ></path>
           <path
             id="ascent-ridge-fill"
             d={ridgePath}
             fill="none"
             stroke="currentColor"
             stroke-width="1.8"
-            class="text-foreground"></path>
+            class="text-foreground"
+          ></path>
           <g id="ascent-climber" transform="translate(6, 34)">
-            <circle cx="0" cy="0" r="8" class="stroke-foreground fill-white" stroke-width="1.2"
+            <circle
+              cx="0"
+              cy="0"
+              r="8"
+              class="stroke-foreground fill-white"
+              stroke-width="1.2"
             ></circle>
             <image
               href={avatarUrl}
@@ -397,7 +391,10 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
   .env-seg {
     position: relative;
     display: grid;
+    margin: 0;
     padding: 2px;
+    border: 0;
+    min-inline-size: 0;
     border-radius: 6px;
     background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
     transition: opacity 180ms ease;
@@ -449,6 +446,7 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
     .env-popover,
     .env-seg-thumb,
     .env-seg-btn {
+      /* biome-ignore lint/complexity/noImportantStyles: disable all component transitions for reduced motion */
       transition: none !important;
     }
   }
@@ -521,7 +519,9 @@ const areaPath = `${ridgePath} L 162 38 L 6 38 Z`;
   }
 
   function positionAllThumbs(immediate = false) {
-    document.querySelectorAll('[data-env-seg]').forEach((seg) => positionThumb(seg, immediate));
+    document.querySelectorAll('[data-env-seg]').forEach((seg) => {
+      positionThumb(seg, immediate);
+    });
   }
 
   function setSegmentSelection(segName: string, value: string, immediate = false) {

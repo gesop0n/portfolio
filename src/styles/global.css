@@ -69,6 +69,7 @@
 /* ── Cookie / Browser-locale driven bilingual toggle ──────── */
 html[data-lang='ja'] [data-locale='en'],
 html[data-lang='en'] [data-locale='ja'] {
+  /* biome-ignore lint/complexity/noImportantStyles: override utility display classes for locale toggling */
   display: none !important;
 }
 
@@ -87,6 +88,7 @@ html[data-lang='en'] [data-locale='ja'] {
 
 @media (prefers-reduced-motion: reduce) {
   html {
+    /* biome-ignore lint/complexity/noImportantStyles: ensure reduced motion overrides smooth scrolling */
     scroll-behavior: auto !important;
   }
   [data-animate] {

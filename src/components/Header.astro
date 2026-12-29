@@ -1,6 +1,6 @@
 ---
-import BiText from './BiText.astro';
 import type { UIKey } from '../i18n/translations';
+import BiText from './BiText.astro';
 
 const avatarUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/avatar.jpg`;
 
@@ -32,7 +32,7 @@ const navItems: { id: string; key: UIKey }[] = [
         width="28"
         height="28"
         class="border-outline h-7 w-7 rounded-full border bg-white object-cover"
-      />
+      >
       <span class="font-mono-tech text-xs font-semibold tracking-[0.14em] uppercase">
         Kota Ishikuro
       </span>
@@ -40,16 +40,14 @@ const navItems: { id: string; key: UIKey }[] = [
 
     <!-- Desktop Links -->
     <div class="hidden items-center gap-7 md:flex">
-      {
-        navItems.map((item) => (
-          <a
-            href={`#${item.id}`}
-            class="text-secondary hover:text-foreground inline-flex min-h-11 items-center text-xs font-medium tracking-wider transition-colors duration-200"
-          >
-            <BiText k={item.key} />
-          </a>
-        ))
-      }
+      {navItems.map((item) => (
+        <a
+          href={`#${item.id}`}
+          class="text-secondary hover:text-foreground inline-flex min-h-11 items-center text-xs font-medium tracking-wider transition-colors duration-200"
+        >
+          <BiText k={item.key} />
+        </a>
+      ))}
     </div>
 
     <!-- Controls -->
@@ -120,17 +118,15 @@ const navItems: { id: string; key: UIKey }[] = [
   <!-- Mobile Navigation Drawer -->
   <div id="mobile-nav-panel" class="border-divider bg-background hidden border-t md:hidden">
     <div class="mx-auto flex max-w-6xl flex-col px-6 py-3">
-      {
-        navItems.map((item, idx) => (
-          <a
-            href={`#${item.id}`}
-            class="border-divider text-foreground flex min-h-12 items-center justify-between border-b text-sm font-medium last:border-b-0"
-          >
-            <BiText k={item.key} />
-            <span class="font-mono-tech text-tertiary text-xs">0{idx + 1}</span>
-          </a>
-        ))
-      }
+      {navItems.map((item, idx) => (
+        <a
+          href={`#${item.id}`}
+          class="border-divider text-foreground flex min-h-12 items-center justify-between border-b text-sm font-medium last:border-b-0"
+        >
+          <BiText k={item.key} />
+          <span class="font-mono-tech text-tertiary text-xs">0{idx + 1}</span>
+        </a>
+      ))}
     </div>
   </div>
 </header>

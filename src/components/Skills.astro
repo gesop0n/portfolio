@@ -1,6 +1,5 @@
 ---
 import type { SimpleIcon } from 'simple-icons';
-import BiText from './BiText.astro';
 import {
   siAstro,
   siCplusplus,
@@ -37,6 +36,7 @@ import {
   siTypescript,
   siVercel,
 } from 'simple-icons';
+import BiText from './BiText.astro';
 
 const iconMap: Record<string, SimpleIcon> = {
   TypeScript: siTypescript,
@@ -156,169 +156,159 @@ const otherLanguages = ['Dart', 'Haskell', 'Scala', 'Java', 'C / C++'];
         </h3>
 
         <div class="divide-divider divide-y">
-          {
-            languageGroups.map((group) => {
-              const langIcon = iconMap[group.name];
-              return (
-                <div class="grid gap-3.5 py-5 sm:grid-cols-[160px_1fr] sm:items-start">
-                  <div
-                    class="skill-item flex items-center gap-2.5"
-                    style={langIcon ? `--skill-brand: ${iconBrandColor(langIcon.hex)}` : undefined}
-                  >
-                    {langIcon && (
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="17"
-                        height="17"
-                        aria-hidden="true"
-                        class="skill-icon shrink-0 transition-colors duration-200"
-                      >
-                        <path d={langIcon.path} />
-                      </svg>
-                    )}
-                    <span class="text-foreground text-sm font-semibold">{group.name}</span>
-                  </div>
-
-                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5">
-                    {group.frameworks.map((fw) => {
-                      const fwIcon = iconMap[fw];
-                      return (
-                        <div
-                          class="skill-item flex items-center gap-2"
-                          style={
-                            fwIcon ? `--skill-brand: ${iconBrandColor(fwIcon.hex)}` : undefined
-                          }
-                        >
-                          {fwIcon && (
-                            <svg
-                              viewBox="0 0 24 24"
-                              width="14"
-                              height="14"
-                              aria-hidden="true"
-                              class="skill-icon shrink-0 transition-colors duration-200"
-                            >
-                              <path d={fwIcon.path} />
-                            </svg>
-                          )}
-                          <span class="text-secondary text-sm">{fw}</span>
-                        </div>
-                      );
-                    })}
-                    {group.note && (
-                      <span class="font-mono-tech text-tertiary text-xs">
-                        <BiText text={group.note} />
-                      </span>
-                    )}
-                  </div>
+          {languageGroups.map((group) => {
+            const langIcon = iconMap[group.name];
+            return (
+              <div class="grid gap-3.5 py-5 sm:grid-cols-[160px_1fr] sm:items-start">
+                <div
+                  class="skill-item flex items-center gap-2.5"
+                  style={langIcon ? `--skill-brand: ${iconBrandColor(langIcon.hex)}` : undefined}
+                >
+                  {langIcon && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="17"
+                      height="17"
+                      aria-hidden="true"
+                      class="skill-icon shrink-0 transition-colors duration-200"
+                    >
+                      <path d={langIcon.path} />
+                    </svg>
+                  )}
+                  <span class="text-foreground text-sm font-semibold">{group.name}</span>
                 </div>
-              );
-            })
-          }
+
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+                  {group.frameworks.map((fw) => {
+                    const fwIcon = iconMap[fw];
+                    return (
+                      <div
+                        class="skill-item flex items-center gap-2"
+                        style={fwIcon ? `--skill-brand: ${iconBrandColor(fwIcon.hex)}` : undefined}
+                      >
+                        {fwIcon && (
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="14"
+                            height="14"
+                            aria-hidden="true"
+                            class="skill-icon shrink-0 transition-colors duration-200"
+                          >
+                            <path d={fwIcon.path} />
+                          </svg>
+                        )}
+                        <span class="text-secondary text-sm">{fw}</span>
+                      </div>
+                    );
+                  })}
+                  {group.note && (
+                    <span class="font-mono-tech text-tertiary text-xs">
+                      <BiText text={group.note} />
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
       <!-- 02: Databases & Data -->
-      <div data-animate style="transition-delay: 60ms">
+      <div data-animate style="transition-delay: 60ms;">
         <h3
           class="font-mono-tech border-outline-strong text-tertiary mb-4 border-b pb-3 text-xs font-semibold tracking-[0.14em] uppercase"
         >
           <BiText k="skills.data" />
         </h3>
         <ul class="grid grid-cols-2 gap-x-6 gap-y-3.5 pt-2 sm:grid-cols-4">
-          {
-            databases.map((name) => {
-              const icon = iconMap[name];
-              return (
-                <li
-                  class="skill-item flex items-center gap-2.5"
-                  style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
-                >
-                  {icon && (
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="16"
-                      height="16"
-                      aria-hidden="true"
-                      class="skill-icon shrink-0 transition-colors duration-200"
-                    >
-                      <path d={icon.path} />
-                    </svg>
-                  )}
-                  <span class="text-foreground text-sm font-medium">{name}</span>
-                </li>
-              );
-            })
-          }
+          {databases.map((name) => {
+            const icon = iconMap[name];
+            return (
+              <li
+                class="skill-item flex items-center gap-2.5"
+                style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
+              >
+                {icon && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    class="skill-icon shrink-0 transition-colors duration-200"
+                  >
+                    <path d={icon.path} />
+                  </svg>
+                )}
+                <span class="text-foreground text-sm font-medium">{name}</span>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
       <!-- 03: Infrastructure & Tools -->
-      <div data-animate style="transition-delay: 110ms">
+      <div data-animate style="transition-delay: 110ms;">
         <h3
           class="font-mono-tech border-outline-strong text-tertiary mb-4 border-b pb-3 text-xs font-semibold tracking-[0.14em] uppercase"
         >
           <BiText k="skills.infra" />
         </h3>
         <ul class="grid grid-cols-2 gap-x-6 gap-y-3.5 pt-2 sm:grid-cols-4">
-          {
-            infraTools.map((name) => {
-              const icon = iconMap[name];
-              return (
-                <li
-                  class="skill-item flex items-center gap-2.5"
-                  style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
-                >
-                  {icon && (
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="16"
-                      height="16"
-                      aria-hidden="true"
-                      class="skill-icon shrink-0 transition-colors duration-200"
-                    >
-                      <path d={icon.path} />
-                    </svg>
-                  )}
-                  <span class="text-foreground text-sm font-medium">{name}</span>
-                </li>
-              );
-            })
-          }
+          {infraTools.map((name) => {
+            const icon = iconMap[name];
+            return (
+              <li
+                class="skill-item flex items-center gap-2.5"
+                style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
+              >
+                {icon && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    class="skill-icon shrink-0 transition-colors duration-200"
+                  >
+                    <path d={icon.path} />
+                  </svg>
+                )}
+                <span class="text-foreground text-sm font-medium">{name}</span>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
       <!-- 04: Other Languages -->
-      <div data-animate style="transition-delay: 160ms">
+      <div data-animate style="transition-delay: 160ms;">
         <h3
           class="font-mono-tech border-outline-strong text-tertiary mb-4 border-b pb-3 text-xs font-semibold tracking-[0.14em] uppercase"
         >
           <BiText k="skills.other_languages" />
         </h3>
         <ul class="grid grid-cols-2 gap-x-6 gap-y-3.5 pt-2 sm:grid-cols-4">
-          {
-            otherLanguages.map((name) => {
-              const icon = iconMap[name];
-              return (
-                <li
-                  class="skill-item flex items-center gap-2.5"
-                  style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
-                >
-                  {icon && (
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="15"
-                      height="15"
-                      aria-hidden="true"
-                      class="skill-icon shrink-0 transition-colors duration-200"
-                    >
-                      <path d={icon.path} />
-                    </svg>
-                  )}
-                  <span class="text-foreground text-sm font-medium">{name}</span>
-                </li>
-              );
-            })
-          }
+          {otherLanguages.map((name) => {
+            const icon = iconMap[name];
+            return (
+              <li
+                class="skill-item flex items-center gap-2.5"
+                style={icon ? `--skill-brand: ${iconBrandColor(icon.hex)}` : undefined}
+              >
+                {icon && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    aria-hidden="true"
+                    class="skill-icon shrink-0 transition-colors duration-200"
+                  >
+                    <path d={icon.path} />
+                  </svg>
+                )}
+                <span class="text-foreground text-sm font-medium">{name}</span>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

@@ -1,8 +1,8 @@
 ---
 import { siGithub, siZenn } from 'simple-icons';
-import BiText from './BiText.astro';
-import type { UIKey } from '../i18n/translations';
 import { PROFILE, SOCIAL_LINKS } from '../data/portfolio';
+import type { UIKey } from '../i18n/translations';
+import BiText from './BiText.astro';
 
 const avatarUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/avatar.jpg`;
 const iconPaths = { github: siGithub.path, zenn: siZenn.path } as const;
@@ -44,7 +44,7 @@ const specs: { labelKey: UIKey; value: { ja: string; en: string } }[] = [
             width="64"
             height="64"
             class="border-outline h-16 w-16 shrink-0 rounded-full border bg-white object-cover"
-          />
+          >
           <div>
             <p class="font-mono-tech text-tertiary text-[11px] tracking-[0.14em] uppercase">
               <BiText text={PROFILE.role} />
@@ -56,28 +56,26 @@ const specs: { labelKey: UIKey; value: { ja: string; en: string } }[] = [
         </div>
 
         <div class="flex flex-wrap gap-2">
-          {
-            SOCIAL_LINKS.map((link) => (
-              <a
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class:list={[
-                  'inline-flex min-h-11 items-center gap-2 rounded-sm px-4 text-xs font-medium transition-colors duration-200',
-                  link.id === 'zenn'
-                    ? 'bg-foreground text-background hover:opacity-85'
-                    : 'border-outline-strong text-foreground hover:bg-surface border',
-                ]}
-              >
-                <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={iconPaths[link.id]} />
-                </svg>
-                <span>{link.label}</span>
-                <span class="font-mono-tech opacity-70">{link.handle}</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-            ))
-          }
+          {SOCIAL_LINKS.map((link) => (
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class:list={[
+                'inline-flex min-h-11 items-center gap-2 rounded-sm px-4 text-xs font-medium transition-colors duration-200',
+                link.id === 'zenn'
+                  ? 'bg-foreground text-background hover:opacity-85'
+                  : 'border-outline-strong text-foreground hover:bg-surface border',
+              ]}
+            >
+              <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={iconPaths[link.id]} />
+              </svg>
+              <span>{link.label}</span>
+              <span class="font-mono-tech opacity-70">{link.handle}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          ))}
         </div>
       </div>
 
@@ -91,18 +89,16 @@ const specs: { labelKey: UIKey; value: { ja: string; en: string } }[] = [
       </p>
 
       <dl class="border-divider grid grid-cols-1 border-t sm:grid-cols-2 md:grid-cols-4">
-        {
-          specs.map((spec) => (
-            <div class="border-divider border-b py-4 sm:pr-6">
-              <dt class="font-mono-tech text-tertiary mb-1 text-[11px] tracking-[0.14em] uppercase">
-                <BiText k={spec.labelKey} />
-              </dt>
-              <dd class="text-foreground text-sm font-medium">
-                <BiText text={spec.value} />
-              </dd>
-            </div>
-          ))
-        }
+        {specs.map((spec) => (
+          <div class="border-divider border-b py-4 sm:pr-6">
+            <dt class="font-mono-tech text-tertiary mb-1 text-[11px] tracking-[0.14em] uppercase">
+              <BiText k={spec.labelKey} />
+            </dt>
+            <dd class="text-foreground text-sm font-medium">
+              <BiText text={spec.value} />
+            </dd>
+          </div>
+        ))}
       </dl>
     </div>
   </div>

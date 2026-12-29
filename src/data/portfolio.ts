@@ -1,7 +1,7 @@
-import { BIRTHDAY } from '../config/profile';
-import { calcAge } from '../lib/date/calcAge';
-import type { Lang } from '../i18n/translations';
 import type { Thumbnail } from '../components/thumbnails/types';
+import { BIRTHDAY } from '../config/profile';
+import type { Lang } from '../i18n/translations';
+import { calcAge } from '../lib/date/calcAge';
 
 export type Localized = Record<Lang, string>;
 

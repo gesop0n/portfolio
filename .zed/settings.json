@@ -1,48 +1,55 @@
 // Zed project settings for portfolio
-// Prettier: formatter for Astro/TS/JS/CSS (prettier-plugin-astro + prettier-plugin-tailwindcss)
-// ESLint: linting via eslint-plugin-astro + typescript-eslint
+// Biome: unified linter & formatter for Astro/TS/JS/CSS/JSON
 {
-  "formatter": "prettier",
+  "formatter": {
+    "language_server": {
+      "name": "biome"
+    }
+  },
   "format_on_save": "on",
-  "language_servers": ["!biome"],
+  "code_actions_on_format": {
+    "source.fixAll.biome": true,
+    "source.organizeImports.biome": true
+  },
   "languages": {
     "Astro": {
-      "formatter": "prettier",
       "language_servers": [
         "astro-language-server",
         "tailwindcss-language-server",
-        "eslint",
+        "biome",
         "!typescript-language-server",
         "!vtsls",
-        "!biome",
-      ],
+        "!eslint"
+      ]
     },
     "TypeScript": {
-      "formatter": "prettier",
-      "language_servers": ["vtsls", "tailwindcss-language-server", "eslint", "!biome"],
+      "language_servers": ["vtsls", "tailwindcss-language-server", "biome", "!eslint"]
     },
     "TSX": {
-      "formatter": "prettier",
-      "language_servers": ["vtsls", "tailwindcss-language-server", "eslint", "!biome"],
+      "language_servers": ["vtsls", "tailwindcss-language-server", "biome", "!eslint"]
     },
     "JavaScript": {
-      "formatter": "prettier",
-      "language_servers": ["vtsls", "eslint", "!biome"],
+      "language_servers": ["vtsls", "biome", "!eslint"]
     },
     "CSS": {
-      "formatter": "prettier",
-      "language_servers": ["tailwindcss-language-server"],
+      "language_servers": ["tailwindcss-language-server", "biome"]
     },
+    "JSON": {
+      "language_servers": ["biome"]
+    },
+    "JSONC": {
+      "language_servers": ["biome"]
+    }
   },
   "lsp": {
     "tailwindcss-language-server": {
       "settings": {
         "tailwindCSS": {
           "includeLanguages": {
-            "astro": "html",
-          },
-        },
-      },
-    },
-  },
+            "astro": "html"
+          }
+        }
+      }
+    }
+  }
 }

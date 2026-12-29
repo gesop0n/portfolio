@@ -1,7 +1,7 @@
 ---
-import ProjectThumbnail from './thumbnails/ProjectThumbnail.astro';
-import BiText from './BiText.astro';
 import { PROJECTS } from '../data/portfolio';
+import BiText from './BiText.astro';
+import ProjectThumbnail from './thumbnails/ProjectThumbnail.astro';
 ---
 
 <section id="projects" class="border-divider scroll-mt-16 border-t py-24 sm:py-32">
@@ -22,72 +22,70 @@ import { PROJECTS } from '../data/portfolio';
 
     <!-- Right architectural showcase: 1 featured + 2 + 2 symmetrical grid -->
     <div class="grid min-w-0 grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-2">
-      {
-        PROJECTS.map((project, i) => {
-          const isFeatured = i === 0;
-          const isWip = project.status === 'in-progress';
-          return (
-            <a
-              data-animate
-              style={`transition-delay: ${i * 55}ms`}
-              href={project.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              class:list={[
-                'group border-divider flex flex-col border-b pb-8',
-                isFeatured && 'md:col-span-2',
-              ]}
-            >
-              <div class="mb-5 overflow-hidden">
-                <ProjectThumbnail
-                  thumbnail={project.thumbnail}
-                  id={`thumb-${project.id}`}
-                  className={isFeatured ? 'aspect-[21/9] w-full' : 'aspect-[16/10] w-full'}
-                />
-              </div>
+      {PROJECTS.map((project, i) => {
+        const isFeatured = i === 0;
+        const isWip = project.status === 'in-progress';
+        return (
+          <a
+            data-animate
+            style={`transition-delay: ${i * 55}ms`}
+            href={project.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class:list={[
+              'group border-divider flex flex-col border-b pb-8',
+              isFeatured && 'md:col-span-2',
+            ]}
+          >
+            <div class="mb-5 overflow-hidden">
+              <ProjectThumbnail
+                thumbnail={project.thumbnail}
+                id={`thumb-${project.id}`}
+                className={isFeatured ? 'aspect-[21/9] w-full' : 'aspect-[16/10] w-full'}
+              />
+            </div>
 
-              <div class="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div class="flex min-w-0 flex-wrap items-center gap-2.5">
-                  <h3 class="font-mono-tech text-foreground text-lg font-semibold tracking-tight sm:text-xl">
-                    {project.title}
-                  </h3>
-                  <span class="font-mono-tech text-tertiary text-xs">{project.year}</span>
-                  {isWip && (
-                    <span class="font-mono-tech border-outline-strong bg-surface text-foreground inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[10px] font-medium tracking-[0.1em] whitespace-nowrap uppercase">
-                      <span
-                        class="wip-badge-dot bg-foreground h-1.5 w-1.5 shrink-0 rounded-full"
-                        aria-hidden="true"
-                      />
-                      <BiText k="projects.in_progress" />
-                    </span>
-                  )}
-                  {project.note && (
-                    <span class="font-mono-tech border-outline text-secondary inline-flex shrink-0 items-center rounded-sm border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap">
-                      <BiText text={project.note} />
-                    </span>
-                  )}
-                </div>
-                <span class="font-mono-tech text-secondary group-hover:text-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium transition-colors duration-200">
-                  <BiText k="projects.repo" />
-                  <span aria-hidden="true">↗</span>
-                </span>
-              </div>
-
-              <p class="text-secondary mb-4 max-w-[38em] text-sm leading-relaxed">
-                <BiText text={project.summary} />
-              </p>
-
-              <div class="mt-auto flex flex-wrap gap-1.5">
-                {project.tags.map((tag) => (
-                  <span class="font-mono-tech bg-tag text-tag-fg rounded-sm px-2.5 py-0.5 text-[11px] font-medium">
-                    {tag}
+            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div class="flex min-w-0 flex-wrap items-center gap-2.5">
+                <h3 class="font-mono-tech text-foreground text-lg font-semibold tracking-tight sm:text-xl">
+                  {project.title}
+                </h3>
+                <span class="font-mono-tech text-tertiary text-xs">{project.year}</span>
+                {isWip && (
+                  <span class="font-mono-tech border-outline-strong bg-surface text-foreground inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[10px] font-medium tracking-[0.1em] whitespace-nowrap uppercase">
+                    <span
+                      class="wip-badge-dot bg-foreground h-1.5 w-1.5 shrink-0 rounded-full"
+                      aria-hidden="true"
+                    />
+                    <BiText k="projects.in_progress" />
                   </span>
-                ))}
+                )}
+                {project.note && (
+                  <span class="font-mono-tech border-outline text-secondary inline-flex shrink-0 items-center rounded-sm border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap">
+                    <BiText text={project.note} />
+                  </span>
+                )}
               </div>
-            </a>
-          );
-        })
-      }
+              <span class="font-mono-tech text-secondary group-hover:text-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium transition-colors duration-200">
+                <BiText k="projects.repo" />
+                <span aria-hidden="true">↗</span>
+              </span>
+            </div>
+
+            <p class="text-secondary mb-4 max-w-[38em] text-sm leading-relaxed">
+              <BiText text={project.summary} />
+            </p>
+
+            <div class="mt-auto flex flex-wrap gap-1.5">
+              {project.tags.map((tag) => (
+                <span class="font-mono-tech bg-tag text-tag-fg rounded-sm px-2.5 py-0.5 text-[11px] font-medium">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </a>
+        );
+      })}
     </div>
   </div>
 </section>
