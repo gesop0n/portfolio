@@ -105,6 +105,19 @@ export const SOCIAL_LINKS: SocialLink[] = [
 export const ZENN_ARTICLES: ArticleItem[] = [
   {
     title: {
+      ja: 'Cookie のセキュリティ属性を雰囲気で設定しないための、Chrome 挙動とセッション防御の整理',
+      en: 'Understanding Cookie Security Attributes Beyond Guesswork: Chrome Behavior & Session Defense',
+    },
+    publishedAt: '2026.12.29',
+    summary: {
+      ja: 'Hono の検証アプリを Google Chrome（Playwright + CDP）で動かし、Secure・Domain / __Host-・SameSite=Lax・HttpOnly の防げる範囲と突破される条件を整理しました。',
+      en: 'Ran a Hono verification app against Google Chrome (Playwright + CDP) to map out what Secure, Domain / __Host-, SameSite=Lax, and HttpOnly actually protect against—and where they break down.',
+    },
+    url: 'https://zenn.dev/kota35/articles/658324e0a8655b',
+    tags: ['Cookie', 'Security', 'Chrome', 'Hono', 'Playwright'],
+  },
+  {
+    title: {
       ja: '「HTTPSなら安全」を壊して確かめる：MITMとHSTSの実験',
       en: 'Breaking "HTTPS is Safe": Hands-on MITM & HSTS Experiments',
     },
