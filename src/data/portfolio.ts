@@ -1,3 +1,4 @@
+import { AURORA_PRESETS } from '../components/thumbnails/aurora-palette';
 import type { Thumbnail } from '../components/thumbnails/types';
 import { BIRTHDAY } from '../config/profile';
 import type { Lang } from '../i18n/translations';
@@ -132,42 +133,28 @@ export const ZENN_ARTICLES: ArticleItem[] = [
 
 export const PROJECTS: ProjectItem[] = [
   {
-    id: 'repat',
-    title: 'repat',
-    year: '2026',
-    status: 'in-progress',
-    summary: {
-      ja: 'Go・TypeScript・React・OpenAPI・PostgreSQL で開発しているプロダクト。フロントの空気感と堅牢なAPI設計の両立を探求しています。',
-      en: 'Full-stack product in active development with Go, TypeScript, React, OpenAPI, and PostgreSQL—combining atmospheric UI with reliable API design.',
-    },
-    tags: ['Go', 'TypeScript', 'React', 'OpenAPI', 'PostgreSQL'],
-    github: 'https://github.com/gesop0n/repat',
-    thumbnail: { kind: 'aurora' },
-  },
-  {
     id: 'kazokuai',
     title: 'kazokuai',
     year: '2026',
-    note: {
-      ja: 'Google DevFest 2026 提出作品',
-      en: 'Google DevFest 2026 Entry',
-    },
     summary: {
       ja: '離れて暮らす高齢者の固定電話にAIが電話をかけ、話した様子を家族のアプリへ届ける見守りサービス。',
       en: 'Elder-care service where AI places natural phone calls to landlines and shares daily conversation updates with family members via an app.',
     },
     tags: ['Dart', 'Go', 'Python'],
     github: 'https://github.com/gesop0n/kazokuai',
-    thumbnail: {
-      kind: 'mesh',
-      base: '#dfa8d4',
-      blobs: [
-        { color: '#f9a8d4', x: 20, y: 22 },
-        { color: '#fdba74', x: 80, y: 26 },
-        { color: '#93c5fd', x: 24, y: 82 },
-        { color: '#c084fc', x: 80, y: 80 },
-      ],
+    thumbnail: { kind: 'aurora', palette: AURORA_PRESETS.warm },
+  },
+  {
+    id: 'gledit',
+    title: 'gledit',
+    year: '2026',
+    summary: {
+      ja: 'Rust + GPUI で自作している自分用の軽量GUIエディタ。余計な機能を省き、マウス操作を交えない完全なVim操作を目指して開発しています。',
+      en: 'Lightweight personal GUI code editor built from scratch in Rust and GPUI—stripping away extras in pursuit of a pure, keyboard-only Vim workflow.',
     },
+    tags: ['Rust', 'GPUI', 'Nix'],
+    github: 'https://github.com/gesop0n/gledit',
+    thumbnail: { kind: 'aurora', palette: AURORA_PRESETS.amber },
   },
   {
     id: 'http-https-security-demo',
@@ -231,6 +218,18 @@ export const PROJECTS: ProjectItem[] = [
         { color: '#a78bfa', x: 20, y: 75 },
       ],
     },
+  },
+  {
+    id: 'repat',
+    title: 'repat',
+    year: '2026',
+    summary: {
+      ja: 'Go・TypeScript・React・OpenAPI・PostgreSQL で開発しているプロダクト。フロントの空気感と堅牢なAPI設計の両立を探求しています。',
+      en: 'Full-stack product in active development with Go, TypeScript, React, OpenAPI, and PostgreSQL—combining atmospheric UI with reliable API design.',
+    },
+    tags: ['Go', 'TypeScript', 'React', 'OpenAPI', 'PostgreSQL'],
+    github: 'https://github.com/gesop0n/repat',
+    thumbnail: { kind: 'aurora' },
   },
 ];
 
