@@ -6,6 +6,7 @@ interface Props {
   titleEn?: string;
   descriptionJa?: string;
   descriptionEn?: string;
+  path?: string;
 }
 
 const SITE_URL = 'https://gesop0n.github.io/portfolio';
@@ -15,9 +16,10 @@ const {
   titleEn = 'Kota Ishikuro — Backend / Infrastructure & AI Engineer',
   descriptionJa = '長野でバックエンド・インフラ・AIを開発している学生エンジニア、石黒康太のポートフォリオです。',
   descriptionEn = 'Student software engineer in Nagano working on backend, infrastructure, and AI.',
+  path = '/',
 } = Astro.props;
 
-const canonicalUrl = `${SITE_URL}/`;
+const canonicalUrl = `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 const ogImage = `${SITE_URL}/og-image.png`;
 const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---

@@ -2,9 +2,17 @@
 import { siZenn } from 'simple-icons';
 import { ZENN_ARTICLES } from '../data/portfolio';
 import BiText from './BiText.astro';
+
+const ARTICLES_PER_PAGE = 3;
+const totalPages = Math.max(1, Math.ceil(ZENN_ARTICLES.length / ARTICLES_PER_PAGE));
 ---
 
-<section id="writing" class="border-divider scroll-mt-16 border-t py-24 sm:py-32">
+<section
+  id="writing"
+  data-writing-section
+  data-per-page={ARTICLES_PER_PAGE}
+  class="border-divider scroll-mt-16 border-t py-24 sm:py-32"
+>
   <div class="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[240px_1fr] lg:gap-16">
     <!-- Left sticky index -->
     <div data-animate class="lg:sticky lg:top-24 lg:self-start">
@@ -35,46 +43,176 @@ import BiText from './BiText.astro';
       </a>
     </div>
 
-    <!-- Right editorial list -->
-    <div class="border-divider min-w-0 border-t">
-      {ZENN_ARTICLES.map((article, i) => (
-        <a
-          data-animate
-          style={`transition-delay: ${i * 60}ms`}
-          href={article.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="group border-divider hover:bg-surface/65 block border-b py-8 transition-colors duration-200 sm:-mx-5 sm:px-5"
-        >
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="font-mono-tech text-tertiary flex items-center gap-3 text-xs">
-              <span>{article.publishedAt}</span>
-              <span aria-hidden="true">/</span>
-              <span>ZENN (@kota35)</span>
-            </div>
-            <span class="font-mono-tech text-foreground inline-flex items-center gap-1 text-xs font-medium">
-              <BiText k="writing.read" />
-              <span aria-hidden="true">↗</span>
-            </span>
-          </div>
-
-          <h3 class="text-foreground mb-3 text-lg leading-snug font-bold tracking-tight sm:text-xl">
-            <BiText text={article.title} />
-          </h3>
-
-          <p class="text-secondary mb-5 max-w-[38em] text-sm leading-relaxed">
-            <BiText text={article.summary} />
-          </p>
-
-          <div class="flex flex-wrap gap-2">
-            {article.tags.map((tag) => (
-              <span class="font-mono-tech bg-tag text-tag-fg rounded-sm px-2.5 py-1 text-[11px] font-medium">
-                {tag}
+    <!-- Right editorial list with inline pagination -->
+    <div class="min-w-0">
+      <div data-writing-list class="border-divider border-t">
+        {ZENN_ARTICLES.map((article, i) => (
+          <a
+            data-animate
+            data-writing-item
+            style={`transition-delay: ${(i % ARTICLES_PER_PAGE) * 60}ms`}
+            href={article.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class:list={[
+              'group border-divider hover:bg-surface/65 block border-b py-8 transition-colors duration-200 sm:-mx-5 sm:px-5',
+              i >= ARTICLES_PER_PAGE && 'hidden',
+            ]}
+          >
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-mono-tech text-tertiary flex items-center gap-3 text-xs">
+                <span>{article.publishedAt}</span>
+                <span aria-hidden="true">/</span>
+                <span>ZENN (@kota35)</span>
+              </div>
+              <span class="font-mono-tech text-foreground inline-flex items-center gap-1 text-xs font-medium">
+                <BiText k="writing.read" />
+                <span aria-hidden="true">↗</span>
               </span>
-            ))}
+            </div>
+
+            <h3 class="text-foreground mb-3 text-lg leading-snug font-bold tracking-tight sm:text-xl">
+              <BiText text={article.title} />
+            </h3>
+
+            <p class="text-secondary mb-5 max-w-[38em] text-sm leading-relaxed">
+              <BiText text={article.summary} />
+            </p>
+
+            <div class="flex flex-wrap gap-2">
+              {article.tags.map((tag) => (
+                <span class="font-mono-tech bg-tag text-tag-fg rounded-sm px-2.5 py-1 text-[11px] font-medium">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </a>
+        ))}
+      </div>
+
+      {totalPages > 1 && (
+        <nav
+          data-writing-pager
+          aria-label="技術記事のページ切替"
+          data-aria-ja="技術記事のページ切替"
+          data-aria-en="Writing pagination"
+          class="mt-6 flex flex-wrap items-center justify-between gap-4"
+        >
+          <button
+            type="button"
+            data-writing-prev
+            disabled
+            class="font-mono-tech border-outline text-foreground hover:border-outline-strong disabled:text-tertiary inline-flex min-h-11 items-center gap-2 rounded-sm border px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span aria-hidden="true">←</span>
+            <BiText k="pagination.prev" />
+          </button>
+
+          <div data-writing-pages class="flex items-center gap-1.5">
+            {Array.from({ length: totalPages }, (_, idx) => {
+              const p = idx + 1;
+              return (
+                <button
+                  type="button"
+                  data-page-btn={p}
+                  aria-current={p === 1 ? 'page' : undefined}
+                  aria-label={`${p} ページ目`}
+                  data-aria-ja={`${p} ページ目`}
+                  data-aria-en={`Page ${p}`}
+                  class:list={[
+                    'font-mono-tech inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-xs transition-colors',
+                    p === 1
+                      ? 'bg-foreground text-background font-semibold'
+                      : 'border-outline text-secondary hover:border-outline-strong hover:text-foreground border font-medium',
+                  ]}
+                >
+                  {p}
+                </button>
+              );
+            })}
           </div>
-        </a>
-      ))}
+
+          <button
+            type="button"
+            data-writing-next
+            class="font-mono-tech border-outline text-foreground hover:border-outline-strong disabled:text-tertiary inline-flex min-h-11 items-center gap-2 rounded-sm border px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <BiText k="pagination.next" />
+            <span aria-hidden="true">→</span>
+          </button>
+        </nav>
+      )}
     </div>
   </div>
 </section>
+
+<script>
+  import { animateDirectionalEnter } from '../lib/motion/pagination';
+
+  const section = document.querySelector<HTMLElement>('[data-writing-section]');
+  if (section) {
+    const perPage = Number(section.dataset.perPage || 3);
+    const list = section.querySelector<HTMLElement>('[data-writing-list]');
+    const items = Array.from(section.querySelectorAll<HTMLElement>('[data-writing-item]'));
+    const totalPages = Math.max(1, Math.ceil(items.length / perPage));
+
+    if (totalPages > 1 && list) {
+      let currentPage = 1;
+      let lockedMinHeight = 0;
+
+      const prevBtn = section.querySelector<HTMLButtonElement>('[data-writing-prev]');
+      const nextBtn = section.querySelector<HTMLButtonElement>('[data-writing-next]');
+      const pageBtns = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-page-btn]'));
+
+      function updatePage(nextPage: number) {
+        if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage || !list) return;
+
+        // Lock min-height from page 1 height before switching to prevent CLS below
+        if (currentPage === 1 && lockedMinHeight === 0 && list.offsetHeight > 0) {
+          lockedMinHeight = list.offsetHeight;
+          list.style.minHeight = `${lockedMinHeight}px`;
+        }
+
+        const direction: -1 | 1 = nextPage > currentPage ? 1 : -1;
+        currentPage = nextPage;
+
+        const start = (currentPage - 1) * perPage;
+        const end = start + perPage;
+
+        items.forEach((el, idx) => {
+          const show = idx >= start && idx < end;
+          el.classList.toggle('hidden', !show);
+          if (show) {
+            el.style.transitionDelay = '0ms';
+            el.classList.add('is-visible');
+          }
+        });
+
+        if (prevBtn) prevBtn.disabled = currentPage <= 1;
+        if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+        pageBtns.forEach((btn) => {
+          const p = Number(btn.dataset.pageBtn);
+          const isCurrent = p === currentPage;
+          if (isCurrent) {
+            btn.setAttribute('aria-current', 'page');
+            btn.className =
+              'font-mono-tech bg-foreground text-background inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-xs font-semibold transition-colors';
+          } else {
+            btn.removeAttribute('aria-current');
+            btn.className =
+              'font-mono-tech border-outline text-secondary hover:border-outline-strong hover:text-foreground inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border text-xs font-medium transition-colors';
+          }
+        });
+
+        animateDirectionalEnter(list, direction);
+      }
+
+      prevBtn?.addEventListener('click', () => updatePage(currentPage - 1));
+      nextBtn?.addEventListener('click', () => updatePage(currentPage + 1));
+      pageBtns.forEach((btn) => {
+        btn.addEventListener('click', () => updatePage(Number(btn.dataset.pageBtn)));
+      });
+    }
+  }
+</script>

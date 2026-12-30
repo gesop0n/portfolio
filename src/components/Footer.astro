@@ -3,6 +3,11 @@ import { siGithub, siZenn } from 'simple-icons';
 import { SOCIAL_LINKS } from '../data/portfolio';
 import BiText from './BiText.astro';
 
+interface Props {
+  topHref?: string;
+}
+
+const { topHref = '#ascent-stage' } = Astro.props;
 const year = new Date().getFullYear();
 
 const iconPaths = {
@@ -54,7 +59,7 @@ const iconPaths = {
         ))}
 
         <a
-          href="#ascent-stage"
+          href={topHref}
           class="font-mono-tech border-outline text-secondary hover:border-outline-strong hover:text-foreground inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-3.5 text-xs transition-colors"
         >
           <BiText k="footer.back_to_top" />
